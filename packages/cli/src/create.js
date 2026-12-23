@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 
-const SITE = "https://stuffcss.netlify.app";
+const SITE = "https://stuffcss.com";
 
 /** The package manager that ran us (npx, pnpm dlx, yarn dlx, bunx), so the new project uses the same one. */
 export function packageManager() {
@@ -66,8 +66,8 @@ function starterMarkup({ name, theme, react, appFile }) {
   const docs = `${SITE}/themes/${theme.slug}`;
   const code = (text) => `<code>${text}</code>`;
   const where = react
-    ? `${code("src/stuff.css")}, imported first in ${code(`src/main.${appFile?.endsWith(".jsx") ? "jsx" : "tsx"}`)}, so your own CSS wins.`
-    : `${code("css/stuff.css")}, linked first in ${code("index.html")}, so your own CSS wins.`;
+    ? `${code("src/stuff.css")}, imported in ${code(`src/main.${appFile?.endsWith(".jsx") ? "jsx" : "tsx"}`)} before your own CSS.`
+    : `${code("css/stuff.css")}, linked in ${code("index.html")} before your own CSS.`;
   const edit = react ? code(appFile ?? "src/App.tsx") : code("index.html");
   const button = react
     ? `<button ${cls}="btn" type="button" onClick={() => setCount((value) => value + 1)}>
@@ -94,9 +94,9 @@ function starterMarkup({ name, theme, react, appFile }) {
       <main ${cls}="container section stack gap-xl">
         <div ${cls}="stack gap-md">
           <p ${cls}="eyebrow">${react ? "Vite + React" : "HTML"} + ${theme.title}</p>
-          <h1 ${cls}="display">Ready when you are.</h1>
+          <h1 ${cls}="display">Your project is ready.</h1>
           <p ${cls}="lead">
-            Edit ${edit}, or ask your agent for a page with the ${theme.slug} skill.
+            Edit ${edit}, or ask your agent to build a page with the ${theme.slug} skill.
           </p>
           <div ${cls}="row gap-sm">
             ${button}
@@ -107,22 +107,22 @@ function starterMarkup({ name, theme, react, appFile }) {
         <div ${cls}="grid">
           <article ${cls}="card">
             <div ${cls}="card-header">
-              <h2 ${cls}="card-title">The stylesheet</h2>
+              <h2 ${cls}="card-title">Stylesheet</h2>
               <p ${cls}="card-description">${where}</p>
             </div>
           </article>
           <article ${cls}="card">
             <div ${cls}="card-header">
-              <h2 ${cls}="card-title">The agent skill</h2>
+              <h2 ${cls}="card-title">Agent skill</h2>
               <p ${cls}="card-description">
-                ${code(`.claude/skills/${theme.slug}/`)} tells your agent how to build with the theme.
+                ${code(`.claude/skills/${theme.slug}/`)} documents the theme's components for your agent.
               </p>
             </div>
           </article>
           <article ${cls}="card">
             <div ${cls}="card-header">
-              <h2 ${cls}="card-title">Another look</h2>
-              <p ${cls}="card-description">Run ${code("npx stuffcss init")} again and pick another theme. The markup stays.</p>
+              <h2 ${cls}="card-title">Switch themes</h2>
+              <p ${cls}="card-description">Run ${code("npx stuffcss init")} and choose another theme. The markup stays the same.</p>
             </div>
           </article>
         </div>

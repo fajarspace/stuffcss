@@ -6,11 +6,21 @@ import { Frame } from "./frame";
 
 export type TourTheme = { slug: string; title: string; tagline: string };
 
+/** In the tour the example is one still screen: its hero fills the frame, the rest of the page is left out. */
+const HERO_ONLY = `
+  html { overflow: hidden; }
+  body { display: flex; flex-direction: column; min-height: 100vh; }
+  main { display: flex; flex: 1; flex-direction: column; }
+  main > :first-child { flex: 1 0 auto; }
+  main > :not(:first-child), body > footer { display: none; }
+`;
+
 /**
  * The example page under every theme, full screen. While motion is allowed the screen pins under the header for
- * one screen of scrolling per theme, and the pages slide sideways with the scroll, 1:1. The slide itself is a CSS
- * scroll-driven animation (landing.css), so it never waits on JavaScript; this component only lights up the
- * button of the theme in view, and drives the slide through --progress where the browser lacks scroll timelines.
+ * one screen of scrolling per theme, and the pages slide sideways with the scroll in parallax: each page moves
+ * slower than its panel, so the next theme opens over the last. The motion is CSS scroll-driven (landing.css), so it
+ * never waits on JavaScript; this component only lights up the button of the theme in view, and drives the motion
+ * through --progress where the browser lacks scroll timelines.
  * Scrolling is never intercepted. With reduced motion it is a plain switcher; the buttons work in both.
  */
 export function ThemeTour({ themes }: { themes: TourTheme[] }) {
@@ -91,7 +101,7 @@ export function ThemeTour({ themes }: { themes: TourTheme[] }) {
   };
 
   const current = themes[active];
-  const href = (slug: string) => `/raw/${slug}/examples/app.html`;
+  const href = (slug: string) => `/raw/${slug}/examples/landing.html`;
 
   return (
     <section ref={section} className="tour" aria-labelledby="tour-title" style={vars({ count, active })}>
@@ -104,19 +114,20 @@ export function ThemeTour({ themes }: { themes: TourTheme[] }) {
             <span className="tour-title-muted">Every theme.</span>
           </h2>
         </div>
-        <p className="muted tour-intro-note">One example page. Only the stylesheet changes. Keep scrolling, and the next theme slides in.</p>
+        <p className="muted tour-intro-note">Only the stylesheet changes.</p>
       </div>
 
       <div ref={pin} className="tour-pin">
         <div ref={sticky} className="tour-sticky">
           <div className="tour-track">
             {themes.map((theme, index) => (
-              <figure key={theme.slug} className="tour-slide" inert={index !== active}>
+              <figure key={theme.slug} className="tour-slide" style={vars({ slide: index })} inert={index !== active}>
                 {index === 0 || near ? (
                   <Frame
                     src={href(theme.slug)}
-                    title={`${theme.title} example app`}
+                    title={`${theme.title} example landing page`}
                     className="tour-frame"
+                    css={HERO_ONLY}
                     loading={index === 0 ? "lazy" : "eager"}
                   />
                 ) : (

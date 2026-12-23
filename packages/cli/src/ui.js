@@ -17,6 +17,9 @@ export const cyan = paint(36, 39);
 /** Prompts only make sense when a person is at a terminal on both ends. */
 export const isInteractive = () => Boolean(stdin.isTTY && stdout.isTTY);
 
+/** The colors stdout shows: 24 (true color), 8 (256), 4, or 1 (none, e.g. NO_COLOR). 0 when it isn't a terminal. */
+export const colorDepth = () => (!stdout.isTTY ? 0 : useColor ? stdout.getColorDepth() : 1);
+
 export const log = {
   line: (text = "") => stdout.write(`${text}\n`),
   done: (text) => stdout.write(`${green("✔")} ${text}\n`),
@@ -43,7 +46,7 @@ const answered = (message, answer) => `${green("◇")} ${message}  ${dim(answer)
 function cancel(stop) {
   stop();
   stdout.write(`${cursor.show}\n`);
-  log.info("Cancelled. Nothing was changed.");
+  log.info("Cancelled. No changes were made.");
   process.exit(130);
 }
 

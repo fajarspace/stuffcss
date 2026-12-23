@@ -4,7 +4,7 @@ import { listThemes } from "@/lib/skills";
 
 export const metadata: Metadata = {
   title: "Themes",
-  description: "Every Stuff theme is an agent skill with tokens, a stylesheet and per-component docs.",
+  description: "Every stuffcss theme is an agent skill with tokens, a stylesheet and documentation for each component.",
 };
 
 export default async function ThemesPage() {

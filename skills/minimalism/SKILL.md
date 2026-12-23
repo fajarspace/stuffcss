@@ -4,7 +4,7 @@ description: Builds web interfaces in a minimalist style - monochrome ink on whi
 license: MIT
 metadata:
   title: Minimalism
-  tagline: Ink on paper. Hairlines, whitespace and type do all the work.
+  tagline: Monochrome palette, hairline borders and generous whitespace.
   version: 1.0.0
 ---
 
@@ -38,7 +38,7 @@ metadata:
 3. **Build with the documented classes only.** Do not invent class names. When something is missing, compose it from tokens and the principles below.
 4. **Run the checklist** at the end before you hand the work over.
 
-If `minimalism.css` is not next to this file, fetch it from `https://stuffcss.netlify.app/raw/minimalism/minimalism.css`.
+If `minimalism.css` is not next to this file, fetch it from `https://stuffcss.com/raw/minimalism/minimalism.css`.
 
 ## Principles
 
@@ -91,7 +91,7 @@ To brand it, override `--primary`, `--primary-fg` and `--primary-hover` with one
 | Accordion | `components/accordion.md` | FAQs, collapsible sections |
 | Modal | `components/modal.md` | Focused tasks and confirmations |
 
-A full page built with the theme is in `examples/app.html`.
+Two full pages built with the theme are in `examples/`: `landing.html` (a product landing page; its hero sits on a monochrome photo, `hero-light.webp` and `hero-dark.webp`) and `app.html` (a dashboard).
 
 ## Page recipes
 

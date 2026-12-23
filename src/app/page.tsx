@@ -78,10 +78,10 @@ export default async function Home() {
     }),
   );
 
-  // The live preview: every theme that ships the shared example app.
+  // The live preview: every theme that ships the shared example landing page.
   const examples = new Set(files.map((segments) => segments.join("/")));
   const tour = details
-    .filter(({ theme }) => examples.has(`${theme.slug}/examples/app.html`))
+    .filter(({ theme }) => examples.has(`${theme.slug}/examples/landing.html`))
     .map(({ theme }) => ({ slug: theme.slug, title: theme.title, tagline: theme.tagline }));
 
   // The terminal demo lists themes the way the CLI does: by name.
@@ -96,7 +96,7 @@ export default async function Home() {
   const stats = [
     { value: themes.length, label: themes.length === 1 ? "Theme" : "Themes" },
     { value: docCount, label: "Component docs" },
-    { value: sharedTokens, label: "Tokens every theme shares" },
+    { value: sharedTokens, label: "Shared tokens" },
     { value: 0, label: "Build steps" },
   ];
   const componentNames = [...new Set(details.flatMap(({ components }) => components.map((doc) => doc.title)))].sort();
@@ -133,15 +133,15 @@ export default async function Home() {
               </span>
             </h1>
             <p className="lead">
-              Each theme is an agent skill: principles, tokens, a drop-in stylesheet and a doc for every component. Install it
-              once, ask for &ldquo;a minimal settings page&rdquo;, and get one that looks designed, not generated.
+              Each theme is an agent skill: design principles, tokens, a stylesheet and documentation for every component. Your
+              AI coding agent follows it, so every interface it builds stays consistent.
             </p>
             <div className="actions">
-              <Link className="button button-lg" href={`/themes/${featured.slug}`}>
-                Browse {featured.title}
+              <Link className="button button-lg" href="/themes">
+                Browse themes
               </Link>
               <Link className="button button-secondary button-lg" href="#install">
-                Other ways to install
+                Installation
               </Link>
             </div>
             <div className="hero-command">
@@ -176,7 +176,7 @@ export default async function Home() {
 
       {tour.length ? <ThemeTour themes={tour} /> : null}
 
-      <section className="page stats" aria-label="Stuff in numbers">
+      <section className="page stats" aria-label="stuffcss in numbers">
         <dl className="stats-grid" data-reveal="stagger">
           {stats.map(({ value, label }) => (
             <div key={label} className="stat">
@@ -193,8 +193,8 @@ export default async function Home() {
         <div className="section-intro" data-reveal="up">
           <p className="eyebrow">How it works</p>
           <h2 id="how" className="section-title">
-            One prompt in.
-            <br />A designed page out.
+            Install once.
+            <br />Build consistently.
           </h2>
         </div>
         <ol className="steps" data-reveal="stagger">
@@ -212,10 +212,7 @@ export default async function Home() {
             </div>
             <span className="step-number">01</span>
             <h3>Install a theme</h3>
-            <p>
-              One command in a React or vanilla project. The stylesheet goes in ahead of your own CSS, and the skill goes where
-              your agent looks for it.
-            </p>
+            <p>One command adds the stylesheet to a React or HTML project and the skill to the folder your agent reads.</p>
           </li>
           <li className="step">
             <div className="step-visual chat" aria-hidden="true">
@@ -232,7 +229,7 @@ export default async function Home() {
               </p>
             </div>
             <span className="step-number">02</span>
-            <h3>Ask in plain words</h3>
+            <h3>Describe the page</h3>
             <p>
               <span className="quote">&ldquo;{prompt}&rdquo;</span>
             </p>
@@ -248,7 +245,7 @@ export default async function Home() {
             </ul>
             <span className="step-number">03</span>
             <h3>Get consistent UI</h3>
-            <p>The agent reads the principles, loads only the component docs it needs and runs the checklist before handing over.</p>
+            <p>The agent applies the principles, reads only the component docs it needs and checks the result against the checklist.</p>
           </li>
         </ol>
       </section>
@@ -258,9 +255,9 @@ export default async function Home() {
           <div className="section-intro" data-reveal="up">
             <p className="eyebrow">Themes</p>
             <h2 id="themes" className="section-title">
-              Pick a look. Keep your markup.
+              Change the look, not the markup.
             </h2>
-            <p className="muted">Every theme uses the same class names and tokens, so switching is one stylesheet.</p>
+            <p className="muted">All themes share the same class names and tokens. Switching themes means swapping one stylesheet.</p>
           </div>
           <Link href="/themes">All themes →</Link>
         </div>
@@ -269,21 +266,20 @@ export default async function Home() {
             <ThemeCard key={theme.slug} theme={theme} />
           ))}
           <div className="theme-card theme-card-soon">
-            <p>More themes are on the way.</p>
-            <p className="muted">Each one is just a folder in skills/.</p>
+            <p>More themes coming soon.</p>
           </div>
         </div>
       </section>
 
       <section className="page anatomy" aria-labelledby="anatomy">
         <div className="section-intro" data-reveal="up">
-          <p className="eyebrow">Anatomy of a skill</p>
+          <p className="eyebrow">Inside a skill</p>
           <h2 id="anatomy" className="section-title">
             Plain files. No build step.
           </h2>
           <p className="muted">
-            The agent reads <code>SKILL.md</code> first, then opens only the component docs it needs. This site is generated from
-            the same files, so the docs and the agent never disagree.
+            The agent reads <code>SKILL.md</code> first and opens component docs only when it needs them. This documentation is
+            generated from the same files, so it always matches what the agent reads.
           </p>
         </div>
         <SkillTree theme={featured.slug} />
@@ -293,7 +289,7 @@ export default async function Home() {
         <div className="section-intro" data-reveal="up">
           <p className="eyebrow">Install</p>
           <h2 id="install-title" className="section-title">
-            Three ways in. Pick one.
+            Get started.
           </h2>
         </div>
         <Install theme={featured.slug} reveal />

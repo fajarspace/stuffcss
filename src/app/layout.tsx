@@ -23,9 +23,9 @@ const brand = Google_Sans({
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
-  title: { default: "Stuff · UI themes as agent skills", template: "%s · Stuff" },
+  title: { default: "stuffcss · UI themes as agent skills", template: "%s · stuffcss" },
   description: site.description,
-  openGraph: { title: "Stuff", description: site.description, url: site.url, siteName: "Stuff", type: "website" },
+  openGraph: { title: "stuffcss", description: site.description, url: site.url, siteName: "stuffcss", type: "website" },
 };
 
 export const viewport: Viewport = {

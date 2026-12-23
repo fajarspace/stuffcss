@@ -64,7 +64,7 @@ A code fence with the info string `html preview` renders live in an iframe that 
 
 ### `examples/` (optional)
 
-Full HTML pages that link `../<slug>.css`. Served at `/raw/<slug>/examples/<file>`.
+Full HTML pages that link `../<slug>.css`. Served at `/raw/<slug>/examples/<file>`. Pictures they use sit next to them as `.webp`; keep them small, the CLI package ships them.
 
 ## The CLI (`packages/cli`)
 
@@ -73,6 +73,7 @@ Full HTML pages that link `../<slug>.css`. Served at `/raw/<slug>/examples/<file
 - It reads themes from `skills/`, so a new theme needs no CLI change. The published package carries a copy: `prepack` bundles `skills/` into `packages/cli/skills/` and `postpack` removes it (that folder is gitignored).
 - `src/project.js` detects the setup (Next.js App/Pages Router, Vite, CRA, React Router, plain HTML) and edits the entry file or `index.html`. `src/ui.js` holds the prompts; every prompt has a flag, so `--yes` with `--theme` runs without a terminal.
 - `src/create.js` runs create-vite without prompts (`--no-interactive --no-immediate`) and swaps its demo page for a starter built from the shared classes: Vite's `index.css` defines `--bg` and `--border`, which would override the theme's tokens. Keep the starter to base classes so it works in every theme.
+- `src/art.js` prints a picture after `init` or `create` changed something, on a terminal only (never in dry runs, pipes or CI): `▀` cells in true color or 256 colors, characters under `NO_COLOR`. `src/art-data.js` is generated: change the picture with `node scripts/make-art.js <image.png> [--width 36]`.
 - Try it on a scratch folder, never on this repo: `npm run cli -- init --cwd /tmp/app --theme minimalism --yes`, or `npm run cli -- create demo --cwd /tmp --theme minimalism --no-install --yes`. `--dry-run` changes nothing.
 - Publish with `scripts/publish.sh [patch|minor|major|x.y.z] [--tag next] [--dry-run]` (or `npm run release:cli -- …`), not a bare `npm publish`: it packs once, tries that tarball outside the repo, publishes the same file, and won't move `latest` to a new major without asking. Never run it without `--dry-run` unless the user asked to publish. The version is independent of the themes' `metadata.version`.
 
@@ -81,7 +82,7 @@ Full HTML pages that link `../<slug>.css`. Served at `/raw/<slug>/examples/<file
 - `npm run build` passes and lists the new pages.
 - Every preview renders in light and dark (toggle in the header).
 - Class names in the docs exist in the stylesheet, and the stylesheet has no undocumented components.
-- Every base class and token from the shared API above exists, and `examples/app.html` (if any) uses the same markup as the other themes' examples.
+- Every base class and token from the shared API above exists, and `examples/landing.html` and `examples/app.html` (if any) use the same markup as the other themes' examples. The landing page's live preview shows `examples/landing.html`.
 - `npm run cli -- list` shows the new theme.
 
 <!-- BEGIN:nextjs-agent-rules -->

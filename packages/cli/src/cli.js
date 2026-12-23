@@ -3,10 +3,11 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { createViteCommand, isEmptyDir, nodeSupportsVite, packageManager, replaceViteStarter, run, runScript, writeHtmlStarter } from "./create.js";
 import { addImport, addLink, detectProject, installedTheme, relativeUrl, toPosix } from "./project.js";
+import { picture } from "./art.js";
 import { listThemes, version } from "./themes.js";
-import { bold, confirm, cyan, dim, isInteractive, log, select, text } from "./ui.js";
+import { bold, colorDepth, confirm, cyan, dim, isInteractive, log, select, text } from "./ui.js";
 
-const SITE = "https://stuffcss.netlify.app";
+const SITE = "https://stuffcss.com";
 
 /** @type {import("node:util").ParseArgsConfig["options"]} */
 const OPTIONS = {
@@ -29,32 +30,31 @@ const OPTIONS = {
 function help() {
   const themes = listThemes().map((theme) => theme.slug).join(", ");
   return `
-${bold("stuffcss")} ${dim(`v${version} · UI themes as agent skills`)}
+${bold("stuffcss")} ${dim(`v${version}`)}
 
 ${bold("Usage")}
-  npx stuffcss init [theme]      Add a theme to this project (React or vanilla)
-  npx stuffcss create [folder]   Start a new project with a theme: React (Vite) or HTML
-  npx stuffcss list              Show the themes
+  npx stuffcss init [theme]      Add a theme to an existing project
+  npx stuffcss create [folder]   Create a new project with a theme
+  npx stuffcss list              List the available themes
 
 ${bold("Options")}
-  -t, --theme <name>             ${themes}
-  -f, --framework <name>         react or vanilla ${dim("(detected from package.json)")}
-      --css <path>               Where to write the stylesheet
-      --no-skill                 Don't add the agent skill
-      --skill-dir <dir>          Where agent skills live ${dim("(default .claude/skills)")}
-      --no-install               create: don't install dependencies
-      --js                       create: JavaScript instead of TypeScript
-  -y, --yes                      No questions: take the defaults
-      --force                    Overwrite a stylesheet that isn't a Stuff theme
-      --dry-run                  Show what would change, change nothing
-      --cwd <dir>                Run in another folder
-  -h, --help                     This help
-  -v, --version                  The version
+  -t, --theme <name>             Theme: ${themes}
+  -f, --framework <name>         react or vanilla ${dim("(default: detected)")}
+      --css <path>               Stylesheet path
+      --no-skill                 Skip the agent skill
+      --skill-dir <dir>          Agent skills folder ${dim("(default: .claude/skills)")}
+      --no-install               Skip installing dependencies ${dim("(create)")}
+      --js                       Use JavaScript instead of TypeScript ${dim("(create)")}
+  -y, --yes                      Skip prompts and use the defaults
+      --force                    Overwrite a stylesheet that isn't a stuffcss theme
+      --dry-run                  Preview the changes without writing files
+      --cwd <dir>                Working folder
+  -h, --help                     Show this help
+  -v, --version                  Show the version
 
 ${bold("Examples")}
   npx stuffcss@latest init
-  npx stuffcss@latest init maximalism --framework react --yes
-  npx stuffcss@latest init --theme minimalism --css styles/stuff.css --no-skill
+  npx stuffcss@latest init minimalism --framework react --yes
   npx stuffcss@latest create my-app --theme maximalism
 `;
 }
@@ -79,7 +79,7 @@ export async function main(argv) {
   if (command === "init" || command === "add") return init(values, argument);
   if (command === "create" || command === "new") return create(values, argument);
   if (listThemes().some((theme) => theme.slug === command)) return init(values, command);
-  throw new Error(`Unknown command "${command}". See: npx stuffcss --help`);
+  throw new Error(`Unknown command "${command}". Run npx stuffcss --help for usage.`);
 }
 
 function list() {
@@ -88,12 +88,20 @@ function list() {
   log.line();
   for (const theme of themes) log.line(`  ${bold(theme.slug.padEnd(width))}  ${dim(theme.tagline)}`);
   log.line();
-  log.line(`  Add one: npx stuffcss init --theme <name>`);
+  log.line(`  Usage: npx stuffcss init --theme <name>`);
+  log.line();
+}
+
+/** The picture that ends a run that changed something. Only on a terminal: logs and CI stay plain text. */
+function finale() {
+  const depth = colorDepth();
+  if (!depth) return;
+  log.line(picture(depth));
   log.line();
 }
 
 function cancelled() {
-  log.info("Cancelled. Nothing was changed.");
+  log.info("Cancelled. No changes were made.");
 }
 
 /** The `name:` a SKILL.md declares, if any. */
@@ -123,7 +131,7 @@ function withProjectNote(skill, { framework, cssRel, wired }) {
 
 function banner() {
   log.line();
-  log.line(`${bold("stuff")} ${dim(`· UI themes as agent skills · v${version}`)}`);
+  log.line(`${bold("stuffcss")} ${dim(`v${version}`)}`);
   log.line();
 }
 
@@ -134,19 +142,19 @@ function banner() {
  */
 async function init(flags, themeArgument, { embedded = false } = {}) {
   const cwd = resolve(String(flags.cwd ?? process.cwd()));
-  if (!existsSync(cwd)) throw new Error(`No such folder: ${cwd}`);
+  if (!existsSync(cwd)) throw new Error(`Folder not found: ${cwd}`);
   const themes = listThemes();
   const prompt = isInteractive() && !flags.yes;
   const dry = Boolean(flags["dry-run"]);
 
   let framework = typeof flags.framework === "string" ? flags.framework.toLowerCase() : undefined;
   if (framework && framework !== "react" && framework !== "vanilla") {
-    throw new Error(`--framework is react or vanilla, not "${flags.framework}".`);
+    throw new Error(`Invalid --framework "${flags.framework}". Use react or vanilla.`);
   }
   const wanted = String(flags.theme ?? themeArgument ?? "").toLowerCase();
   let theme = wanted ? themes.find((candidate) => candidate.slug === wanted) : undefined;
-  if (wanted && !theme) throw new Error(`There is no "${wanted}" theme. Pick one of: ${themes.map((t) => t.slug).join(", ")}.`);
-  if (!theme && !prompt) throw new Error(`Pick a theme: npx stuffcss init --theme <${themes.map((t) => t.slug).join("|")}>`);
+  if (wanted && !theme) throw new Error(`Unknown theme "${wanted}". Available themes: ${themes.map((t) => t.slug).join(", ")}.`);
+  if (!theme && !prompt) throw new Error(`No theme given. Use: npx stuffcss init --theme <${themes.map((t) => t.slug).join("|")}>`);
 
   const project = detectProject(cwd);
   if (!embedded) banner();
@@ -154,10 +162,10 @@ async function init(flags, themeArgument, { embedded = false } = {}) {
   // 0. Nothing here yet: offer to start a project instead.
   const empty = !existsSync(join(cwd, "package.json")) && !project.vanilla.html;
   if (empty && prompt && !embedded && !framework) {
-    const next = await select("There's no project in this folder yet. What should I do?", [
-      { value: "react", label: "Create a React app", hint: "Vite + React, ready to run" },
-      { value: "vanilla", label: "Create an HTML page", hint: "index.html and the stylesheet, no build step" },
-      { value: "here", label: "Just add the files here", hint: "The stylesheet and the skill, nothing else" },
+    const next = await select("No project found in this folder. What would you like to do?", [
+      { value: "react", label: "Create a React app", hint: "Vite + TypeScript" },
+      { value: "vanilla", label: "Create an HTML page", hint: "No build step" },
+      { value: "here", label: "Add the theme to this folder" },
     ]);
     if (next !== "here") return create({ ...flags, framework: next, theme: theme?.slug }, undefined, { fromInit: true });
   }
@@ -166,10 +174,10 @@ async function init(flags, themeArgument, { embedded = false } = {}) {
   if (!framework && prompt) {
     const detected = (kind) => project.detected === kind;
     framework = await select(
-      "What kind of project is this?",
+      "Select a project type",
       [
-        { value: "react", label: "React", hint: detected("react") ? `${project.react.label} · detected` : "Imports the stylesheet in your entry file" },
-        { value: "vanilla", label: "Vanilla", hint: detected("vanilla") ? `${project.vanilla.label} · detected` : "HTML and CSS, linked from your page" },
+        { value: "react", label: "React", hint: detected("react") ? `${project.react.label} · detected` : undefined },
+        { value: "vanilla", label: "Vanilla", hint: detected("vanilla") ? `${project.vanilla.label} · detected` : undefined },
       ],
       detected("react") ? 0 : 1,
     );
@@ -183,7 +191,7 @@ async function init(flags, themeArgument, { embedded = false } = {}) {
   // 2. Theme
   if (!theme) {
     theme = await select(
-      "Pick a theme",
+      "Select a theme",
       themes.map((candidate) => ({ value: candidate, label: candidate.title, hint: candidate.tagline })),
     );
   } else if (!embedded) {
@@ -192,8 +200,8 @@ async function init(flags, themeArgument, { embedded = false } = {}) {
 
   // 3. Where the stylesheet goes
   let css = typeof flags.css === "string" ? flags.css : setup.css;
-  if (typeof flags.css !== "string" && prompt) css = await text("Where should the stylesheet go?", setup.css);
-  if (!css.endsWith(".css")) throw new Error(`The stylesheet should be a .css file, not "${css}".`);
+  if (typeof flags.css !== "string" && prompt) css = await text("Stylesheet path", setup.css);
+  if (!css.endsWith(".css")) throw new Error(`The stylesheet path must end in .css, not "${css}".`);
   const cssFile = resolve(cwd, css);
   const cssRel = toPosix(relative(cwd, cssFile));
 
@@ -202,10 +210,10 @@ async function init(flags, themeArgument, { embedded = false } = {}) {
     const current = installedTheme(readFileSync(cssFile, "utf8"));
     if (current && current !== theme.slug) {
       previous = current;
-      if (prompt && !(await confirm(`${cssRel} holds ${current}. Switch it to ${theme.slug}?`, true))) return cancelled();
+      if (prompt && !(await confirm(`${cssRel} has the ${current} theme. Replace it with ${theme.slug}?`, true))) return cancelled();
     } else if (!current && !flags.force) {
-      if (!prompt) throw new Error(`${cssRel} already exists and isn't a Stuff theme. Choose another --css path, or pass --force.`);
-      if (!(await confirm(`${cssRel} exists and isn't a Stuff theme. Overwrite it?`, false))) return cancelled();
+      if (!prompt) throw new Error(`${cssRel} already exists and isn't a stuffcss theme. Use another --css path, or pass --force.`);
+      if (!(await confirm(`${cssRel} already exists and isn't a stuffcss theme. Overwrite it?`, false))) return cancelled();
     }
   }
 
@@ -216,10 +224,10 @@ async function init(flags, themeArgument, { embedded = false } = {}) {
   let skill = !flags["no-skill"];
   if (skill && !flags.skill && prompt) skill = await confirm(`Add the agent skill to ${skillRel}/?`, true);
   if (skill && resolve(skillDir) === resolve(theme.dir)) {
-    log.warn(`${skillRel}/ is the theme's own source folder; skipping the skill.`);
+    log.warn(`Skipped the agent skill: ${skillRel}/ is the theme's source folder.`);
     skill = false;
   } else if (skill && existsSync(skillDir) && skillName(join(skillDir, "SKILL.md")) !== theme.slug) {
-    log.warn(`${skillRel}/ exists and isn't the ${theme.slug} skill, so it was left alone.`);
+    log.warn(`Skipped the agent skill: ${skillRel}/ already holds a different skill.`);
     skill = false;
   }
 
@@ -244,23 +252,23 @@ async function init(flags, themeArgument, { embedded = false } = {}) {
     const entryFile = join(cwd, setup.entry);
     const result = addImport(readFileSync(entryFile, "utf8"), relativeUrl(entryFile, cssFile));
     wired = `imported in \`${setup.entry}\``;
-    if (result.status === "present") log.info(`${setup.entry} already imports it`);
-    else act(`Imported it in ${setup.entry}${result.beforeCss ? ", before your other CSS" : ""}`, `add ${result.line} to ${setup.entry}`, () => writeFileSync(entryFile, result.content));
+    if (result.status === "present") log.info(`${setup.entry} already imports the stylesheet`);
+    else act(`Imported it in ${setup.entry}`, `add ${result.line} to ${setup.entry}`, () => writeFileSync(entryFile, result.content));
   } else if (react) {
-    manual.push(`Import it once in your app's entry file, before your other CSS: ${cyan(`import "./${basename(cssRel)}";`)}`);
+    manual.push(`Import the stylesheet in your entry file, before your other CSS: ${cyan(`import "./${basename(cssRel)}";`)}`);
   } else if ("html" in setup && setup.html) {
     const htmlFile = join(cwd, setup.html);
     const href = relativeUrl(htmlFile, cssFile).replace(/^\.\//, "");
     const result = addLink(readFileSync(htmlFile, "utf8"), href);
     if (result.status === "no-head") {
-      manual.push(`${setup.html} has no <head>. Add this to your pages: ${cyan(result.line)}`);
+      manual.push(`${setup.html} has no <head>. Add this to each page: ${cyan(result.line)}`);
     } else {
       wired = `linked in \`${setup.html}\``;
-      if (result.status === "present") log.info(`${setup.html} already links it`);
-      else act(`Linked it in ${setup.html}${result.beforeCss ? ", before your other CSS" : ""}`, `add ${result.line} to ${setup.html}`, () => writeFileSync(htmlFile, result.content));
+      if (result.status === "present") log.info(`${setup.html} already links the stylesheet`);
+      else act(`Linked it in ${setup.html}`, `add ${result.line} to ${setup.html}`, () => writeFileSync(htmlFile, result.content));
     }
   } else {
-    manual.push(`Link it from every page's <head>, before your other CSS: ${cyan(`<link rel="stylesheet" href="${cssRel}" />`)}`);
+    manual.push(`Add this to the <head> of each page, before your other CSS: ${cyan(`<link rel="stylesheet" href="${cssRel}" />`)}`);
   }
 
   if (skill) {
@@ -273,22 +281,22 @@ async function init(flags, themeArgument, { embedded = false } = {}) {
   }
 
   if (previous && existsSync(resolve(cwd, skillRoot, previous))) {
-    log.info(`${toPosix(join(skillRoot, previous))}/ is still there. Delete it if this project no longer uses ${previous}.`);
+    log.info(`${toPosix(join(skillRoot, previous))}/ was kept. Remove it if the project no longer uses ${previous}.`);
   }
   for (const step of manual) log.warn(step);
 
   if (embedded) return { skill };
   log.line();
   if (dry) {
-    log.line(dim("Dry run: nothing was changed."));
+    log.line(dim("Dry run: no files were changed."));
     log.line();
     return;
   }
-  log.line(bold("Next"));
+  log.line(bold("Next steps"));
   if (skill) log.info(`Ask your agent: ${cyan(`"Build a settings page with the ${theme.slug} skill."`)}`);
-  log.info(`Or use the classes yourself: ${cyan(react ? '<button className="btn">Save</button>' : '<button class="btn">Save</button>')}`);
-  log.info(`Every component: ${SITE}/themes/${theme.slug}`);
+  log.info(`Docs: ${SITE}/themes/${theme.slug}`);
   log.line();
+  finale();
 }
 
 /**
@@ -299,7 +307,7 @@ async function init(flags, themeArgument, { embedded = false } = {}) {
  */
 async function create(flags, folderArgument, { fromInit = false } = {}) {
   const cwd = resolve(String(flags.cwd ?? process.cwd()));
-  if (!existsSync(cwd)) throw new Error(`No such folder: ${cwd}`);
+  if (!existsSync(cwd)) throw new Error(`Folder not found: ${cwd}`);
   const themes = listThemes();
   const prompt = isInteractive() && !flags.yes;
   const dry = Boolean(flags["dry-run"]);
@@ -307,42 +315,42 @@ async function create(flags, folderArgument, { fromInit = false } = {}) {
 
   let framework = typeof flags.framework === "string" ? flags.framework.toLowerCase() : undefined;
   if (framework && framework !== "react" && framework !== "vanilla") {
-    throw new Error(`--framework is react or vanilla, not "${flags.framework}".`);
+    throw new Error(`Invalid --framework "${flags.framework}". Use react or vanilla.`);
   }
   const wanted = String(flags.theme ?? "").toLowerCase();
   let theme = wanted ? themes.find((candidate) => candidate.slug === wanted) : undefined;
-  if (wanted && !theme) throw new Error(`There is no "${wanted}" theme. Pick one of: ${themes.map((t) => t.slug).join(", ")}.`);
-  if (!theme && !prompt) throw new Error(`Pick a theme: npx stuffcss create ${folderArgument ?? "my-app"} --theme <${themes.map((t) => t.slug).join("|")}>`);
+  if (wanted && !theme) throw new Error(`Unknown theme "${wanted}". Available themes: ${themes.map((t) => t.slug).join(", ")}.`);
+  if (!theme && !prompt) throw new Error(`No theme given. Use: npx stuffcss create ${folderArgument ?? "my-app"} --theme <${themes.map((t) => t.slug).join("|")}>`);
   if (!fromInit) banner();
 
   // 1. Where
   const fallback = isEmptyDir(cwd) ? "." : "my-app";
-  let folder = folderArgument ?? (prompt ? await text("Project folder? (. for this one)", fallback) : fallback);
+  let folder = folderArgument ?? (prompt ? await text("Project folder", fallback) : fallback);
   folder = folder.replace(/[\\/]+$/, "") || ".";
   if (folder !== "." && !/^[a-z0-9][\w.-]*$/i.test(folder)) {
-    throw new Error(`"${folder}" isn't a good folder name: use letters, digits, ".", "-" and "_".`);
+    throw new Error(`Invalid folder name "${folder}". Use letters, digits, ".", "-" and "_".`);
   }
   const target = resolve(cwd, folder);
-  if (!isEmptyDir(target)) throw new Error(`${folder === "." ? "This folder" : folder} isn't empty. Pick a new folder name.`);
+  if (!isEmptyDir(target)) throw new Error(`${folder === "." ? "The current folder" : folder} isn't empty. Choose a new folder name.`);
 
   // 2. What
   if (!framework) {
     framework = prompt
-      ? await select("What should I create?", [
-          { value: "react", label: "React", hint: `Vite + React + ${flags.js ? "JavaScript" : "TypeScript"}, ready to run` },
-          { value: "vanilla", label: "HTML", hint: "index.html and the stylesheet, no build step" },
+      ? await select("Select a project type", [
+          { value: "react", label: "React", hint: `Vite + ${flags.js ? "JavaScript" : "TypeScript"}` },
+          { value: "vanilla", label: "HTML", hint: "No build step" },
         ])
       : "react";
   }
   const react = framework === "react";
   if (react && !nodeSupportsVite()) {
-    throw new Error(`Vite needs Node.js 20.19+ or 22.12+, and this is ${process.version}. Update Node, or use --framework vanilla.`);
+    throw new Error(`Vite requires Node.js 20.19+ or 22.12+ (current: ${process.version}). Upgrade Node.js, or use --framework vanilla.`);
   }
 
   // 3. Theme
   if (!theme) {
     theme = await select(
-      "Pick a theme",
+      "Select a theme",
       themes.map((candidate) => ({ value: candidate, label: candidate.title, hint: candidate.tagline })),
     );
   }
@@ -353,20 +361,20 @@ async function create(flags, folderArgument, { fromInit = false } = {}) {
 
   const template = flags.js ? "react" : "react-ts";
   const [command, args] = createViteCommand(pm, folder, template);
-  const shown = folder === "." ? "the app here" : folder;
+  const shown = folder === "." ? "the project" : folder;
   if (prompt) log.line();
 
   if (dry) {
     if (react) {
       log.info(`${dim("dry run ·")} run ${command} ${args.join(" ")}`);
-      log.info(`${dim("dry run ·")} replace Vite's demo page with a ${theme.title} starter`);
+      log.info(`${dim("dry run ·")} replace the Vite demo page with a ${theme.title} starter`);
     } else {
       log.info(`${dim("dry run ·")} write ${toPosix(join(folder, "index.html"))}`);
     }
     log.info(`${dim("dry run ·")} add ${theme.title}: the stylesheet, its ${react ? "import" : "link"} and the skill`);
     if (install) log.info(`${dim("dry run ·")} run ${pm} install`);
     log.line();
-    log.line(dim("Dry run: nothing was changed."));
+    log.line(dim("Dry run: no files were changed."));
     log.line();
     return;
   }
@@ -376,7 +384,7 @@ async function create(flags, folderArgument, { fromInit = false } = {}) {
     const result = await run(command, args, { cwd, quiet: true });
     if (result.code !== 0 || !existsSync(join(target, "package.json"))) {
       log.line(result.output.trim());
-      throw new Error(`create-vite didn't finish. The command was: ${command} ${args.join(" ")}`);
+      throw new Error(`create-vite failed. Command: ${command} ${args.join(" ")}`);
     }
     replaceViteStarter(target, theme);
     log.done(`Created ${shown} ${dim(`· Vite + React + ${flags.js ? "JavaScript" : "TypeScript"}`)}`);
@@ -395,20 +403,21 @@ async function create(flags, folderArgument, { fromInit = false } = {}) {
     const result = await run(pm, ["install"], { cwd: target });
     installed = result.code === 0;
     if (installed) log.done("Dependencies installed");
-    else log.warn(`${pm} install failed. Run it again in ${shown}.`);
+    else log.warn(`${pm} install failed. Run it manually in ${folder === "." ? "this folder" : folder}.`);
   }
 
   log.line();
-  log.line(bold("Next"));
+  log.line(bold("Next steps"));
   if (react) {
     const steps = folder === "." ? [] : [`cd ${folder}`];
     if (!installed) steps.push(`${pm} install`);
     steps.push(runScript(pm, "dev"));
     log.info(cyan(steps.join(" && ")));
   } else {
-    log.info(`Open ${toPosix(join(folder, "index.html"))} in your browser`);
+    log.info(`Open ${toPosix(join(folder, "index.html"))} in a browser`);
   }
   if (added?.skill) log.info(`Ask your agent: ${cyan(`"Build a settings page with the ${theme.slug} skill."`)}`);
-  log.info(`Every component: ${SITE}/themes/${theme.slug}`);
+  log.info(`Docs: ${SITE}/themes/${theme.slug}`);
   log.line();
+  finale();
 }

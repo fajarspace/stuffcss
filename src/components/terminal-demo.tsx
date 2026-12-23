@@ -62,24 +62,24 @@ function script(themes: DemoTheme[], pick: number, cli: string, version: string)
   ops.push({ type: "type", text: `npx ${cli}@latest init` });
   wait(480);
   ops.push({ type: "caret", on: false });
-  print([], [["bold", "stuff"], ["dim", ` · UI themes as agent skills · v${version}`]], []);
+  print([], [["bold", "stuffcss"], ["dim", ` v${version}`]], []);
   wait(500);
 
   select(
-    "What kind of project is this?",
+    "Select a project type",
     [
       ["React", "Vite · detected"],
-      ["Vanilla", "HTML and CSS, linked from your page"],
+      ["Vanilla", ""],
     ],
     0,
   );
   select(
-    "Pick a theme",
+    "Select a theme",
     themes.map((candidate) => [candidate.title, candidate.tagline]),
     pick,
   );
 
-  const where = "Where should the stylesheet go?";
+  const where = "Stylesheet path";
   print([...ask(where), " src/stuff.css"]);
   ops.push({ type: "caret", on: true });
   wait(850);
@@ -96,14 +96,14 @@ function script(themes: DemoTheme[], pick: number, cli: string, version: string)
   print([]);
   const done: Line[] = [
     [["green", "✔"], " Wrote src/stuff.css ", ["dim", `· ${theme.title} ${theme.version}`]],
-    [["green", "✔"], " Imported it in src/main.tsx, before your other CSS"],
+    [["green", "✔"], " Imported it in src/main.tsx"],
     [["green", "✔"], ` Added the agent skill to .claude/skills/${theme.slug}/`],
   ];
   for (const line of done) {
     print(line);
     wait(260);
   }
-  print([], [["bold", "Next"]], [["dim", "›"], " Ask your agent: ", ["cyan", `"Build a settings page with the ${theme.slug} skill."`]]);
+  print([], [["bold", "Next steps"]], [["dim", "›"], " Ask your agent: ", ["cyan", `"Build a settings page with the ${theme.slug} skill."`]]);
   wait(4200);
   return ops;
 }

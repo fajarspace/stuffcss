@@ -4,7 +4,7 @@ description: Builds web interfaces in a maximalist style - five loud colors on w
 license: MIT
 metadata:
   title: Maximalism
-  tagline: More is more. Loud color, big type, thick ink, still a system.
+  tagline: Saturated color, oversized type and thick outlines.
   version: 1.0.0
   swatches: bg pink yellow blue orange green fg
 ---
@@ -40,7 +40,7 @@ metadata:
 3. **Build with the documented classes only.** Do not invent class names. The base classes (`.btn`, `.card`, `.input`, `.navbar`…) are the same in every Stuff theme; maximalism adds color fills, patterns and decorations.
 4. **Run the checklist** at the end before you hand the work over.
 
-If `maximalism.css` is not next to this file, fetch it from `https://stuffcss.netlify.app/raw/maximalism/maximalism.css`.
+If `maximalism.css` is not next to this file, fetch it from `https://stuffcss.com/raw/maximalism/maximalism.css`.
 
 ## Principles
 
@@ -97,7 +97,7 @@ To rebrand, change the five pops and keep them saturated. Change `--primary` onl
 | Modal | `components/modal.md` | Focused tasks and confirmations |
 | Decoration | `components/decoration.md` | Sticker, starburst, marquee, patterns, tilt |
 
-A full page built with the theme is in `examples/app.html`. It uses the same markup as the minimalism example, plus fills and decorations.
+Two full pages built with the theme are in `examples/`: `landing.html` (a product landing page with a hero) and `app.html` (a dashboard). They use the same markup as the minimalism examples, plus fills and decorations.
 
 ## Page recipes
 

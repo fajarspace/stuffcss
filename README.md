@@ -7,12 +7,12 @@
 
 **UI themes packaged as agent skills.** Each theme gives an AI coding agent (Claude Code, Codex, Cursor and others) the principles, design tokens, a drop-in stylesheet and a doc for every component, so the interfaces it builds look designed, not generated.
 
-Docs and live previews: **[stuffcss.netlify.app](https://stuffcss.netlify.app)**
+Docs and live previews: **[stuffcss.com](https://stuffcss.com)**
 
 | Theme | Look | Components |
 | --- | --- | --- |
-| [`minimalism`](skills/minimalism/SKILL.md) | Ink on paper. Hairlines, whitespace and type do all the work. | 17 |
-| [`maximalism`](skills/maximalism/SKILL.md) | More is more. Loud color, big type, thick ink, still a system. | 19 |
+| [`minimalism`](skills/minimalism/SKILL.md) | Monochrome palette, hairline borders and generous whitespace. | 17 |
+| [`maximalism`](skills/maximalism/SKILL.md) | Saturated color, oversized type and thick outlines. | 19 |
 
 Every theme uses the same base class names (`.btn`, `.card`, `.input`, `.navbar`…) and token names (`--bg`, `--fg`, `--primary`…), so a page built with one theme switches to another by swapping the stylesheet. Themes add their own extras on top, like maximalism's color fills and stickers.
 
@@ -34,13 +34,6 @@ It detects Next.js, Vite, Create React App and React Router, or links the styles
 npx stuffcss@latest create my-app
 ```
 
-**Claude Code plugin** (all themes, every project):
-
-```
-/plugin marketplace add fajarspace/stuff-css
-/plugin install stuff@stuff-css
-```
-
 **Copy one theme by hand** into your personal skills (`~/.claude/skills/`) or a project's (`.claude/skills/`):
 
 ```bash
@@ -51,7 +44,7 @@ cp -r stuff-css/skills/minimalism ~/.claude/skills/
 **No install:** point any agent at the raw file.
 
 ```
-Follow https://stuffcss.netlify.app/raw/minimalism/SKILL.md and build a pricing page with three plans.
+Follow https://stuffcss.com/raw/minimalism/SKILL.md and build a pricing page with three plans.
 ```
 
 Then ask in plain words: *"Build a settings page, minimalism theme."* or *"Make the landing page maximalist."*
@@ -65,7 +58,7 @@ skills/minimalism/
 ├── components/         one doc per component: usage, variants, classes, rules, a11y
 │   ├── button.md
 │   └── …
-└── examples/app.html   a full page built with the theme
+└── examples/          full pages built with the theme: landing.html, app.html
 ```
 
 - **`SKILL.md`** is what the agent reads first. Its `description` tells the agent when to use the theme.

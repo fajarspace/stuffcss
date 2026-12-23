@@ -370,7 +370,7 @@ ok "create --framework vanilla: a new folder with index.html and the theme"
 if stuffcss create-react create web --cwd "$WORK/try" --framework react --theme "$FIRST" --yes --dry-run; then
   [ ! -e "$WORK/try/web" ] || fail "create --dry-run wrote files." "$WORK/create-react.log"
   ok "create (React) --dry-run plans create-vite, the starter, the theme and npm install"
-elif grep -q "Vite needs Node" "$WORK/create-react.log"; then
+elif grep -q "Vite requires Node" "$WORK/create-react.log"; then
   warn "Skipped create (React): this Node ($(node --version)) is too old for Vite. The package itself is fine."
 else
   fail "create (React) --dry-run failed." "$WORK/create-react.log"

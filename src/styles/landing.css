@@ -9,6 +9,10 @@
 
 /* Rhythm */
 
+main.landing {
+  overflow-x: clip;
+}
+
 main.landing > .page + .page {
   margin-top: 9rem;
 }
@@ -365,11 +369,9 @@ main.landing > .page.stats {
 
 /* The pages side by side. Here the buttons move it (reduced motion, or no JS); with motion, the scroll does. */
 .tour-track {
-  --tour-gap: 1.5rem;
   display: flex;
-  gap: var(--tour-gap);
   height: 100%;
-  translate: calc(var(--active, 0) * (-100% - var(--tour-gap))) 0;
+  translate: calc(var(--active, 0) * -100%) 0;
 }
 
 .tour-slide {
@@ -379,6 +381,16 @@ main.landing > .page.stats {
   margin: 0;
   overflow: hidden;
   background: var(--bg);
+}
+
+/* Darkens a page while the next one covers it (motion only). */
+.tour-slide::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* The pages are pictures here: scrolling over them moves the site, never the example inside. */
@@ -582,27 +594,112 @@ main.landing .page > .section-intro {
 
 /* How it works */
 
+/*
+ * The steps sit on a hairline grid: rows run the full width of the screen, columns divide the cells
+ * and a "+" marks every crossing. Lines are drawn by pseudo-elements so they can animate:
+ *   .steps::before   the top and bottom lines, full bleed (main.landing clips them sideways)
+ *   .steps::after    the outer rails, running past the grid and fading out
+ *   .step::before    the cell's own lines (left; right in the last column; top between stacked cells)
+ *   .step::after     the "+" marks at the cell's corners, as background layers
+ */
 .steps {
+  --line: var(--border);
+  --mark: var(--fg-subtle);
+  --plus: 11px;
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
-  gap: 1rem;
+  /* minmax(0, …): the code line in the first panel must not widen its column. */
+  grid-template-columns: minmax(0, 1fr);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.steps::before,
+.steps::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+
+.steps::before {
+  inset-block: 0;
+  left: 50%;
+  width: 100vw;
+  border-block: 1px solid var(--line);
+  translate: -50% 0;
+}
+
+/* Short above, so the rails stop before the heading; longer below. */
+.steps::after {
+  inset: -2rem 0 -6rem;
+  border-inline: 1px solid var(--line);
+  mask-image: linear-gradient(transparent, #000 2rem, #000 calc(100% - 6rem), transparent);
+}
+
 .step {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  padding: 0.5rem 0.5rem 1.5rem;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: var(--bg);
+  padding: 1.25rem 1.25rem 2.25rem;
 }
 
 .step > :not(.step-visual) {
-  margin-inline: 1rem;
+  margin-inline: 0.5rem;
+}
+
+.step::before,
+.step::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+}
+
+.step::before {
+  inset: 0;
+  border-inline: 1px solid var(--line);
+}
+
+.step + .step::before {
+  border-top: 1px solid var(--line);
+}
+
+/* A "+" at all four corners: two bars each, centered on the corner pixel. Above the rails. */
+.step::after {
+  --h: linear-gradient(var(--mark), var(--mark)) no-repeat;
+  z-index: 1;
+  inset: calc(var(--plus) / -2 + 0.5px);
+  background:
+    var(--h) 0 calc(var(--plus) / 2 - 0.5px) / var(--plus) 1px,
+    var(--h) calc(var(--plus) / 2 - 0.5px) 0 / 1px var(--plus),
+    var(--h) 0 calc(100% - var(--plus) / 2 + 0.5px) / var(--plus) 1px,
+    var(--h) calc(var(--plus) / 2 - 0.5px) 100% / 1px var(--plus),
+    var(--h) 100% calc(var(--plus) / 2 - 0.5px) / var(--plus) 1px,
+    var(--h) calc(100% - var(--plus) / 2 + 0.5px) 0 / 1px var(--plus),
+    var(--h) 100% calc(100% - var(--plus) / 2 + 0.5px) / var(--plus) 1px,
+    var(--h) calc(100% - var(--plus) / 2 + 0.5px) 100% / 1px var(--plus);
+}
+
+@media (min-width: 901px) {
+  .steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .step + .step::before {
+    border-top: 0;
+  }
+
+  .step:not(:last-child)::before {
+    border-right: 0;
+  }
+
+  /* The next cell draws the shared corners. */
+  .step:not(:last-child)::after {
+    background-size:
+      var(--plus) 1px, 1px var(--plus), var(--plus) 1px, 1px var(--plus),
+      0 0, 0 0, 0 0, 0 0;
+  }
 }
 
 .step-visual {
@@ -910,6 +1007,7 @@ main.landing .anatomy > .section-intro {
 /* Motion                                                              */
 /* ------------------------------------------------------------------ */
 
+[data-reveal="stagger"] > :first-child { --i: 0; }
 [data-reveal="stagger"] > :nth-child(2) { --i: 1; }
 [data-reveal="stagger"] > :nth-child(3) { --i: 2; }
 [data-reveal="stagger"] > :nth-child(4) { --i: 3; }
@@ -988,7 +1086,8 @@ main.landing .anatomy > .section-intro {
 
   /*
    * Live preview, pinned: one screen of scrolling per theme while the screen holds still under the header.
-   * ThemeTour turns the scroll position into --active and makes one wheel gesture move one theme.
+   * Horizontal parallax: the panels slide 1:1 with the scroll, while the page inside each panel counter-moves by
+   * --depth of that distance (0 = moves with its panel, 1 = stands still), so the next theme opens like a curtain.
    */
   [data-motion] .tour-pin {
     height: calc(max(100svh - var(--header-h), 28rem) * var(--count));
@@ -1003,8 +1102,24 @@ main.landing .anatomy > .section-intro {
 
   /* The pages slide with the scroll, 1:1: ThemeTour's --progress where scroll timelines are missing... */
   [data-motion] .tour-track {
-    translate: calc(var(--progress, 0) * (var(--count) - 1) * (-100% - var(--tour-gap))) 0;
+    translate: calc(var(--progress, 0) * (var(--count) - 1) * -100%) 0;
     will-change: translate;
+  }
+
+  [data-motion] .tour-slide {
+    --depth: 0.6;
+    --steps: max(1, var(--count) - 1);
+    /* How far the scroll is past this theme, in themes. */
+    --past: calc(var(--progress, 0) * var(--steps) - var(--slide));
+  }
+
+  [data-motion] .tour-frame {
+    translate: calc(var(--past) * var(--depth) * 100%) 0;
+    will-change: translate;
+  }
+
+  [data-motion] .tour-slide::after {
+    opacity: calc(clamp(0, var(--past), 1) * 0.45);
   }
 
   /* ...and a scroll-driven animation where they exist, which runs off the main thread. */
@@ -1013,6 +1128,19 @@ main.landing .anatomy > .section-intro {
       animation: tour-slide linear both;
       animation-timeline: --tour;
       animation-range: contain 0% contain 100%;
+    }
+
+    [data-motion] .tour-frame {
+      animation: tour-parallax linear both;
+      animation-timeline: --tour;
+      animation-range: contain 0% contain 100%;
+    }
+
+    /* Only while the next theme is moving in; the last theme is never covered. */
+    [data-motion] .tour-slide:not(:last-child)::after {
+      animation: tour-shade linear both;
+      animation-timeline: --tour;
+      animation-range: contain calc(var(--slide) / var(--steps) * 100%) contain calc((var(--slide) + 1) / var(--steps) * 100%);
     }
   }
 
@@ -1102,6 +1230,34 @@ main.landing .anatomy > .section-intro {
     animation: tick-mark 0.3s var(--ease-out) calc(var(--i) * 90ms + 0.85s + var(--k) * 450ms) backwards;
   }
 
+  /*
+   * Hairline grid: the rows spread out from the center, each cell's lines draw downward and the
+   * "+" marks fade in once the lines meet them. The cells hold still; their contents rise in.
+   */
+  .steps.is-in > .step {
+    animation: none;
+  }
+
+  .steps.is-in > .step > * {
+    animation: reveal-up 0.9s var(--ease-out) calc(var(--i, 0) * 90ms) backwards;
+  }
+
+  .steps.is-in::before {
+    animation: line-x 1.1s var(--ease-out) backwards;
+  }
+
+  .steps.is-in::after {
+    animation: fade-in 1.2s ease 0.5s backwards;
+  }
+
+  .steps.is-in > .step::before {
+    animation: line-y 0.9s var(--ease-out) calc(0.2s + var(--i, 0) * 120ms) backwards;
+  }
+
+  .steps.is-in > .step::after {
+    animation: fade-in 0.5s ease calc(0.7s + var(--i, 0) * 120ms) backwards;
+  }
+
   /* Theme cards: the color strips grow up from the bottom. */
   .theme-grid.is-in .theme-card-swatches span {
     transform-origin: 50% 100%;
@@ -1143,6 +1299,18 @@ main.landing .anatomy > .section-intro {
 @keyframes fade-in {
   from {
     opacity: 0;
+  }
+}
+
+@keyframes line-x {
+  from {
+    scale: 0 1;
+  }
+}
+
+@keyframes line-y {
+  from {
+    clip-path: inset(0 0 100% 0);
   }
 }
 
@@ -1288,7 +1456,27 @@ main.landing .anatomy > .section-intro {
   }
 
   to {
-    translate: calc((var(--count) - 1) * (-100% - var(--tour-gap))) 0;
+    translate: calc((var(--count) - 1) * -100%) 0;
+  }
+}
+
+@keyframes tour-parallax {
+  from {
+    translate: calc(var(--slide) * var(--depth) * -100%) 0;
+  }
+
+  to {
+    translate: calc((var(--steps) - var(--slide)) * var(--depth) * 100%) 0;
+  }
+}
+
+@keyframes tour-shade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 0.45;
   }
 }
 

@@ -4,7 +4,7 @@ export function SiteFooter() {
   return (
     <footer className="site-footer">
       <div className="site-footer-inner">
-        <span>Stuff · UI themes as agent skills · MIT</span>
+        <span>stuffcss · MIT License</span>
         <span>
           <a href={site.repo} target="_blank" rel="noopener noreferrer">
             GitHub

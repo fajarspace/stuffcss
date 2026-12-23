@@ -1,12 +1,9 @@
 export const site = {
-  name: "Stuff",
-  url: "https://stuffcss.netlify.app",
+  name: "stuffcss",
+  url: "https://stuffcss.com",
   repo: "https://github.com/fajarspace/stuff-css",
-  repoSlug: "fajarspace/stuff-css",
-  plugin: "stuff",
-  marketplace: "stuff-css",
   /** The npm package with the `stuffcss` CLI (packages/cli). */
   cli: "stuffcss",
   description:
-    "UI themes packaged as AI agent skills. Principles, tokens, a drop-in stylesheet and a doc for every component, so your agent builds interfaces that look designed.",
+    "UI themes packaged as agent skills: design principles, tokens, a stylesheet and component documentation that AI coding agents follow to build consistent interfaces.",
 };

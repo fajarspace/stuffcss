@@ -3,7 +3,7 @@
   "version": "2.0.0",
   "description": "The Stuff docs site. The themes live in skills/; the stuffcss CLI lives in packages/cli.",
   "author": "fajarspace",
-  "homepage": "https://stuffcss.netlify.app",
+  "homepage": "https://stuffcss.com",
   "license": "MIT",
   "repository": {
     "type": "git",

@@ -1,19 +1,19 @@
 # stuffcss
 
-Add a [Stuff](https://stuffcss.netlify.app) UI theme to a React or vanilla project in one command: the stylesheet, its import, and the agent skill that teaches your AI coding agent to use it.
+Add a [Stuff](https://stuffcss.com) UI theme to a React or vanilla project in one command: the stylesheet, its import, and the agent skill that teaches your AI coding agent to use it.
 
 ```bash
 npx stuffcss@latest init
 ```
 
 ```
-◇ What kind of project is this?  React
-◇ Pick a theme  Minimalism
-◇ Where should the stylesheet go?  src/stuff.css
+◇ Select a project type  React
+◇ Select a theme  Minimalism
+◇ Stylesheet path  src/stuff.css
 ◇ Add the agent skill to .claude/skills/minimalism/?  Yes
 
 ✔ Wrote src/stuff.css · Minimalism 1.0.0
-✔ Imported it in src/main.tsx, before your other CSS
+✔ Imported it in src/main.tsx
 ✔ Added the agent skill to .claude/skills/minimalism/
 ```
 
