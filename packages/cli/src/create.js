@@ -115,7 +115,7 @@ function starterMarkup({ name, theme, react, appFile }) {
             <div ${cls}="card-header">
               <h2 ${cls}="card-title">Agent skill</h2>
               <p ${cls}="card-description">
-                ${code(`.claude/skills/${theme.slug}/`)} documents the theme's components for your agent.
+                The ${code(theme.slug)} skill documents the theme's components for your agent.
               </p>
             </div>
           </article>

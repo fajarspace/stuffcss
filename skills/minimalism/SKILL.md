@@ -31,7 +31,7 @@ metadata:
 
 1. **Read this file first.** Then read only the component docs you need from `components/` (index below). Each one lists its classes, variants, rules and accessibility notes.
 2. **Bring in the styles.**
-   - **A React or vanilla project you can run commands in:** `npx stuffcss@latest init --theme minimalism --yes`. It writes the stylesheet, imports it before the project's own CSS and adds this skill to `.claude/skills/`. Skip this if the project already has it (see the note at the top, if any).
+   - **A React or vanilla project you can run commands in:** `npx stuffcss@latest init --theme minimalism --yes`. It writes the stylesheet, imports it before the project's own CSS and adds this skill to `.claude/skills/` and `.agents/skills/`. Skip this if the project already has it (see the note at the top, if any).
    - **Plain HTML or any framework (React, Vue, Svelte, Astro…):** copy `minimalism.css` into the project and load it once, globally. It is plain CSS in cascade layers (`@layer stuff.*`), so the project's own CSS always wins without `!important`.
    - **Tailwind CSS v4:** add the `@theme` block from [Tailwind](#tailwind) below, then follow the same rules with utilities. You may still load `minimalism.css` for the component classes.
    - **Anything else (CSS-in-JS, native, design tools):** copy the token values and follow the rules.

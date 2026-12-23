@@ -1,14 +1,12 @@
-/**
- * The stuffcss mark: four UI primitives (a rounded corner, a dot, a card, a curve) on a 2×2 grid,
- * which together read as an S. Monochrome by default; `color` paints it in the maximalism pops.
- */
-export function LogoMark({ color = false, className }: { color?: boolean; className?: string }) {
+/** The S of the logo, as a stroke in the 32×32 tile. */
+export const LOGO_S = "M23.5 8.75H12.6A3.625 3.625 0 0 0 12.6 16H19.4A3.625 3.625 0 0 1 19.4 23.25H8.5";
+
+/** The stuffcss mark: an S cut out of a rounded tile, like a component on a page. Files for other uses are in brand/. */
+export function LogoMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" className={className} data-color={color || undefined} aria-hidden="true">
-      <path className="logo-part logo-part-1" d="M14 14H0A14 14 0 0 1 14 0Z" />
-      <circle className="logo-part logo-part-2" cx="25" cy="7" r="7" />
-      <rect className="logo-part logo-part-3" x="0" y="18" width="14" height="14" rx="2.5" />
-      <path className="logo-part logo-part-4" d="M18 18H32A14 14 0 0 1 18 32Z" />
+    <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+      <rect className="logo-tile" width="32" height="32" rx="8" />
+      <path className="logo-s" d={LOGO_S} />
     </svg>
   );
 }

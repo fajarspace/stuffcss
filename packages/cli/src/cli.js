@@ -16,6 +16,7 @@ const OPTIONS = {
   css: { type: "string" },
   skill: { type: "boolean" },
   "no-skill": { type: "boolean" },
+  agent: { type: "string", short: "a" },
   "skill-dir": { type: "string" },
   "no-install": { type: "boolean" },
   js: { type: "boolean" },
@@ -42,7 +43,9 @@ ${bold("Options")}
   -f, --framework <name>         react or vanilla ${dim("(default: detected)")}
       --css <path>               Stylesheet path
       --no-skill                 Skip the agent skill
-      --skill-dir <dir>          Agent skills folder ${dim("(default: .claude/skills)")}
+  -a, --agent <names>            claude, codex, cursor, copilot, gemini, opencode, windsurf
+                                 or all ${dim("(default: all; separate several with commas)")}
+      --skill-dir <dir>          Use this agent skills folder instead
       --no-install               Skip installing dependencies ${dim("(create)")}
       --js                       Use JavaScript instead of TypeScript ${dim("(create)")}
   -y, --yes                      Skip prompts and use the defaults
@@ -57,6 +60,49 @@ ${bold("Examples")}
   npx stuffcss@latest init minimalism --framework react --yes
   npx stuffcss@latest create my-app --theme maximalism
 `;
+}
+
+/** Claude Code reads its own folder; the other agents share .agents/skills. */
+const CLAUDE_SKILLS = ".claude/skills";
+const SHARED_SKILLS = ".agents/skills";
+const ALL_SKILLS = [CLAUDE_SKILLS, SHARED_SKILLS];
+
+/** What --agent accepts, and the skills folders each name stands for. */
+const AGENTS = {
+  all: ALL_SKILLS,
+  claude: [CLAUDE_SKILLS],
+  codex: [SHARED_SKILLS],
+  cursor: [SHARED_SKILLS],
+  copilot: [SHARED_SKILLS],
+  gemini: [SHARED_SKILLS],
+  opencode: [SHARED_SKILLS],
+  windsurf: [SHARED_SKILLS],
+};
+
+/**
+ * The folders the skill goes into, from the flags or by asking. Empty: no skill.
+ * @param {Record<string, string | boolean | undefined>} flags
+ * @param {boolean} prompt
+ * @returns {Promise<string[]>}
+ */
+async function skillRoots(flags, prompt) {
+  if (flags["no-skill"]) return [];
+  if (typeof flags["skill-dir"] === "string") return [flags["skill-dir"]];
+  if (typeof flags.agent === "string") {
+    const names = flags.agent.toLowerCase().split(",").map((name) => name.trim()).filter(Boolean);
+    const unknown = names.find((name) => !Object.hasOwn(AGENTS, name));
+    if (unknown !== undefined || !names.length) {
+      throw new Error(`Invalid --agent "${unknown ?? flags.agent}". Use ${Object.keys(AGENTS).join(", ")}.`);
+    }
+    return [...new Set(names.flatMap((name) => AGENTS[name]))];
+  }
+  if (!prompt || flags.skill) return ALL_SKILLS;
+  return select("Add the agent skill for", [
+    { value: ALL_SKILLS, label: "All agents", hint: "both folders" },
+    { value: [CLAUDE_SKILLS], label: "Claude Code", hint: CLAUDE_SKILLS },
+    { value: [SHARED_SKILLS], label: "Codex, Cursor and others", hint: SHARED_SKILLS },
+    { value: [], label: "None" },
+  ]);
 }
 
 /** @param {string[]} argv */
@@ -138,9 +184,10 @@ function banner() {
 /**
  * @param {Record<string, string | boolean | undefined>} flags
  * @param {string | undefined} themeArgument
- * @param {{ embedded?: boolean }} [options] embedded: run inside `create`, without the banner and the next steps.
+ * @param {{ embedded?: boolean, roots?: string[] }} [options] embedded: run inside `create`, without the banner and
+ *   the next steps; roots: the skill folders `create` already asked for.
  */
-async function init(flags, themeArgument, { embedded = false } = {}) {
+async function init(flags, themeArgument, { embedded = false, roots: chosen } = {}) {
   const cwd = resolve(String(flags.cwd ?? process.cwd()));
   if (!existsSync(cwd)) throw new Error(`Folder not found: ${cwd}`);
   const themes = listThemes();
@@ -217,19 +264,22 @@ async function init(flags, themeArgument, { embedded = false } = {}) {
     }
   }
 
-  // 4. The agent skill
-  const skillRoot = typeof flags["skill-dir"] === "string" ? flags["skill-dir"] : ".claude/skills";
-  const skillDir = resolve(cwd, skillRoot, theme.slug);
-  const skillRel = toPosix(relative(cwd, skillDir));
-  let skill = !flags["no-skill"];
-  if (skill && !flags.skill && prompt) skill = await confirm(`Add the agent skill to ${skillRel}/?`, true);
-  if (skill && resolve(skillDir) === resolve(theme.dir)) {
-    log.warn(`Skipped the agent skill: ${skillRel}/ is the theme's source folder.`);
-    skill = false;
-  } else if (skill && existsSync(skillDir) && skillName(join(skillDir, "SKILL.md")) !== theme.slug) {
-    log.warn(`Skipped the agent skill: ${skillRel}/ already holds a different skill.`);
-    skill = false;
-  }
+  // 4. The agent skill, in every folder the chosen agents read
+  const roots = chosen ?? (await skillRoots(flags, prompt));
+  const skillDirs = roots
+    .map((root) => ({ dir: resolve(cwd, root, theme.slug), rel: toPosix(relative(cwd, resolve(cwd, root, theme.slug))) }))
+    .filter(({ dir, rel }) => {
+      if (dir === resolve(theme.dir)) {
+        log.warn(`Skipped the agent skill: ${rel}/ is the theme's source folder.`);
+        return false;
+      }
+      if (existsSync(dir) && skillName(join(dir, "SKILL.md")) !== theme.slug) {
+        log.warn(`Skipped the agent skill: ${rel}/ already holds a different skill.`);
+        return false;
+      }
+      return true;
+    });
+  const skill = skillDirs.length > 0;
 
   // Do it.
   if (!embedded) log.line();
@@ -271,17 +321,18 @@ async function init(flags, themeArgument, { embedded = false } = {}) {
     manual.push(`Add this to the <head> of each page, before your other CSS: ${cyan(`<link rel="stylesheet" href="${cssRel}" />`)}`);
   }
 
-  if (skill) {
-    act(`Added the agent skill to ${skillRel}/`, `copy the ${theme.slug} skill to ${skillRel}/`, () => {
-      rmSync(skillDir, { recursive: true, force: true });
-      cpSync(theme.dir, skillDir, { recursive: true, filter: (path) => !basename(path).startsWith(".") });
-      const skillFile = join(skillDir, "SKILL.md");
+  for (const { dir, rel } of skillDirs) {
+    act(`Added the agent skill to ${rel}/`, `copy the ${theme.slug} skill to ${rel}/`, () => {
+      rmSync(dir, { recursive: true, force: true });
+      cpSync(theme.dir, dir, { recursive: true, filter: (path) => !basename(path).startsWith(".") });
+      const skillFile = join(dir, "SKILL.md");
       writeFileSync(skillFile, withProjectNote(readFileSync(skillFile, "utf8"), { framework, cssRel, wired }));
     });
   }
 
-  if (previous && existsSync(resolve(cwd, skillRoot, previous))) {
-    log.info(`${toPosix(join(skillRoot, previous))}/ was kept. Remove it if the project no longer uses ${previous}.`);
+  for (const root of previous ? roots : []) {
+    if (!existsSync(resolve(cwd, root, previous))) continue;
+    log.info(`${toPosix(join(root, previous))}/ was kept. Remove it if the project no longer uses ${previous}.`);
   }
   for (const step of manual) log.warn(step);
 
@@ -355,7 +406,10 @@ async function create(flags, folderArgument, { fromInit = false } = {}) {
     );
   }
 
-  // 4. Install
+  // 4. The agent skill: asked here, so nothing interrupts the run below
+  const roots = await skillRoots(flags, prompt);
+
+  // 5. Install
   let install = react && !flags["no-install"];
   if (install && prompt) install = await confirm(`Install dependencies with ${pm}?`, true);
 
@@ -371,7 +425,7 @@ async function create(flags, folderArgument, { fromInit = false } = {}) {
     } else {
       log.info(`${dim("dry run ·")} write ${toPosix(join(folder, "index.html"))}`);
     }
-    log.info(`${dim("dry run ·")} add ${theme.title}: the stylesheet, its ${react ? "import" : "link"} and the skill`);
+    log.info(`${dim("dry run ·")} add ${theme.title}: the stylesheet and its ${react ? "import" : "link"}${roots.length ? `, and the skill in ${roots.join(" and ")}` : ""}`);
     if (install) log.info(`${dim("dry run ·")} run ${pm} install`);
     log.line();
     log.line(dim("Dry run: no files were changed."));
@@ -394,7 +448,7 @@ async function create(flags, folderArgument, { fromInit = false } = {}) {
     log.done(`Created ${toPosix(join(folder, "index.html"))}`);
   }
 
-  const added = await init({ ...flags, cwd: target, theme: theme.slug, framework, yes: true, css: undefined }, undefined, { embedded: true });
+  const added = await init({ ...flags, cwd: target, theme: theme.slug, framework, yes: true, css: undefined }, undefined, { embedded: true, roots });
 
   let installed = false;
   if (install) {

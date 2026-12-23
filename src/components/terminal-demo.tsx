@@ -87,17 +87,23 @@ function script(themes: DemoTheme[], pick: number, cli: string, version: string)
   set(size - 1, [answered(where, "src/stuff.css")]);
   wait(300);
 
-  const skill = `Add the agent skill to .claude/skills/${theme.slug}/?`;
-  print([...ask(skill), " ", ["dim", "(Y/n)"]]);
-  wait(800);
-  set(size - 1, [answered(skill, "Yes")]);
-  wait(380);
+  select(
+    "Add the agent skill for",
+    [
+      ["All agents", "both folders"],
+      ["Claude Code", ".claude/skills"],
+      ["Codex, Cursor and others", ".agents/skills"],
+      ["None", ""],
+    ],
+    0,
+  );
 
   print([]);
   const done: Line[] = [
     [["green", "✔"], " Wrote src/stuff.css ", ["dim", `· ${theme.title} ${theme.version}`]],
     [["green", "✔"], " Imported it in src/main.tsx"],
     [["green", "✔"], ` Added the agent skill to .claude/skills/${theme.slug}/`],
+    [["green", "✔"], ` Added the agent skill to .agents/skills/${theme.slug}/`],
   ];
   for (const line of done) {
     print(line);

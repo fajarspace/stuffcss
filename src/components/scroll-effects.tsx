@@ -7,9 +7,18 @@ const easeOut = (t: number) => 1 - Math.pow(1 - t, 4);
 /**
  * Landing page motion. Adds .is-in to [data-reveal] elements as they scroll into view, counts [data-count]
  * numbers up from zero inside them, and feeds the pointer position to [data-spotlight] as --mx / --my.
+ * Also keeps data-top on <html> in step with the scroll position, for the header over the hero.
  * The CSS in landing.css does the rest. Mount once per page: it scans the DOM when it mounts.
  */
 export function ScrollEffects() {
+  // Not motion, so it runs under reduced motion too.
+  useEffect(() => {
+    const update = () => document.documentElement.toggleAttribute("data-top", window.scrollY <= 8);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
+
   useEffect(() => {
     const targets = document.querySelectorAll<HTMLElement>("[data-reveal]");
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {

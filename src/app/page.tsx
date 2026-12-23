@@ -2,12 +2,19 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { Install } from "@/components/install";
+import { LOGO_S } from "@/components/logo";
 import { ScrollEffects } from "@/components/scroll-effects";
 import { TerminalDemo } from "@/components/terminal-demo";
 import { ThemeCard } from "@/components/theme-card";
 import { ThemeTour } from "@/components/theme-tour";
 import { vars } from "@/lib/css-vars";
-import { getThemeCss, listComponents, listSkillFiles, listThemes, parseTokens } from "@/lib/skills";
+import {
+  getThemeCss,
+  listComponents,
+  listSkillFiles,
+  listThemes,
+  parseTokens,
+} from "@/lib/skills";
 import { site } from "@/lib/site";
 import cliPackage from "../../packages/cli/package.json";
 
@@ -30,29 +37,63 @@ function Words({ text, from = 0 }: { text: string; from?: number }) {
 }
 
 async function SkillTree({ theme }: { theme: string }) {
-  const [files, components] = await Promise.all([listSkillFiles(), listComponents(theme)]);
-  const own = files.filter(([root]) => root === theme).map((segments) => segments.slice(1));
+  const [files, components] = await Promise.all([
+    listSkillFiles(),
+    listComponents(theme),
+  ]);
+  const own = files
+    .filter(([root]) => root === theme)
+    .map((segments) => segments.slice(1));
   const top = own
     .filter((segments) => segments.length === 1)
     .map(([name]) => name)
     .sort((a, b) => Number(b === "SKILL.md") - Number(a === "SKILL.md"));
-  const examples = own.filter(([dir]) => dir === "examples").map((segments) => segments.slice(1).join("/"));
+  const examples = own
+    .filter(([dir]) => dir === "examples")
+    .map((segments) => segments.slice(1).join("/"));
   const shown = components.slice(0, 3).map((doc) => `${doc.slug}.md`);
   const rest = components.length - shown.length;
 
   const lines: [string, string, string?][] = [["", `skills/${theme}/`]];
-  top.forEach((name) => lines.push(["├── ", name, NOTES[name] ?? (name.endsWith(".css") ? "tokens and every component, in cascade layers" : undefined)]));
+  top.forEach((name) =>
+    lines.push([
+      "├── ",
+      name,
+      NOTES[name] ??
+        (name.endsWith(".css")
+          ? "tokens and every component, in cascade layers"
+          : undefined),
+    ]),
+  );
   const indent = examples.length ? "│   " : "    ";
-  lines.push([examples.length ? "├── " : "└── ", "components/", NOTES["components/"]]);
-  shown.forEach((name, index) => lines.push([`${indent}${rest > 0 || index < shown.length - 1 ? "├── " : "└── "}`, name]));
+  lines.push([
+    examples.length ? "├── " : "└── ",
+    "components/",
+    NOTES["components/"],
+  ]);
+  shown.forEach((name, index) =>
+    lines.push([
+      `${indent}${rest > 0 || index < shown.length - 1 ? "├── " : "└── "}`,
+      name,
+    ]),
+  );
   if (rest > 0) lines.push([`${indent}└── `, `… ${rest} more`]);
   if (examples.length) {
     lines.push(["└── ", "examples/", NOTES["examples/"]]);
-    examples.forEach((name, index) => lines.push([index === examples.length - 1 ? "    └── " : "    ├── ", name]));
+    examples.forEach((name, index) =>
+      lines.push([
+        index === examples.length - 1 ? "    └── " : "    ├── ",
+        name,
+      ]),
+    );
   }
 
   return (
-    <pre className="tree" aria-label={`Files in the ${theme} skill`} data-reveal="up">
+    <pre
+      className="tree"
+      aria-label={`Files in the ${theme} skill`}
+      data-reveal="up"
+    >
       {lines.map(([branch, name, note], index) => (
         <span key={index} className="tree-line" style={vars({ i: index })}>
           <span>
@@ -68,12 +109,16 @@ async function SkillTree({ theme }: { theme: string }) {
 
 export default async function Home() {
   const [themes, files] = await Promise.all([listThemes(), listSkillFiles()]);
-  const featured = themes.find((theme) => theme.slug === "minimalism") ?? themes[0];
+  const featured =
+    themes.find((theme) => theme.slug === "minimalism") ?? themes[0];
   const ordered = [featured, ...themes.filter((theme) => theme !== featured)];
 
   const details = await Promise.all(
     ordered.map(async (theme) => {
-      const [css, components] = await Promise.all([getThemeCss(theme.slug), listComponents(theme.slug)]);
+      const [css, components] = await Promise.all([
+        getThemeCss(theme.slug),
+        listComponents(theme.slug),
+      ]);
       return { theme, tokens: parseTokens(css), components };
     }),
   );
@@ -82,30 +127,59 @@ export default async function Home() {
   const examples = new Set(files.map((segments) => segments.join("/")));
   const tour = details
     .filter(({ theme }) => examples.has(`${theme.slug}/examples/landing.html`))
-    .map(({ theme }) => ({ slug: theme.slug, title: theme.title, tagline: theme.tagline }));
+    .map(({ theme }) => ({
+      slug: theme.slug,
+      title: theme.title,
+      tagline: theme.tagline,
+    }));
 
   // The terminal demo lists themes the way the CLI does: by name.
   const demoThemes = [...themes]
     .sort((a, b) => a.slug.localeCompare(b.slug))
-    .map(({ slug, title, tagline, version }) => ({ slug, title, tagline, version }));
+    .map(({ slug, title, tagline, version }) => ({
+      slug,
+      title,
+      tagline,
+      version,
+    }));
 
   // Numbers for the stats strip, all read from skills/.
-  const docCount = details.reduce((sum, { components }) => sum + components.length, 0);
-  const tokenSets = details.map(({ tokens }) => new Set(tokens.map((token) => token.name).filter((name) => !name.startsWith("_"))));
-  const sharedTokens = [...(tokenSets[0] ?? [])].filter((name) => tokenSets.every((set) => set.has(name))).length;
+  const docCount = details.reduce(
+    (sum, { components }) => sum + components.length,
+    0,
+  );
+  const tokenSets = details.map(
+    ({ tokens }) =>
+      new Set(
+        tokens
+          .map((token) => token.name)
+          .filter((name) => !name.startsWith("_")),
+      ),
+  );
+  const sharedTokens = [...(tokenSets[0] ?? [])].filter((name) =>
+    tokenSets.every((set) => set.has(name)),
+  ).length;
   const stats = [
     { value: themes.length, label: themes.length === 1 ? "Theme" : "Themes" },
     { value: docCount, label: "Component docs" },
     { value: sharedTokens, label: "Shared tokens" },
     { value: 0, label: "Build steps" },
   ];
-  const componentNames = [...new Set(details.flatMap(({ components }) => components.map((doc) => doc.title)))].sort();
+  const componentNames = [
+    ...new Set(
+      details.flatMap(({ components }) => components.map((doc) => doc.title)),
+    ),
+  ].sort();
 
   // The three "how it works" panels.
   const installCommand = `npx ${site.cli}@latest init`;
   const featuredDocs = details[0]?.components ?? [];
-  const picked = ["card", "table"].filter((slug) => featuredDocs.some((doc) => doc.slug === slug));
-  const loaded = (picked.length ? picked : featuredDocs.slice(0, 2).map((doc) => doc.slug)).map((slug) => `${slug}.md`);
+  const picked = ["card", "table"].filter((slug) =>
+    featuredDocs.some((doc) => doc.slug === slug),
+  );
+  const loaded = (
+    picked.length ? picked : featuredDocs.slice(0, 2).map((doc) => doc.slug)
+  ).map((slug) => `${slug}.md`);
   const prompt = `Build a pricing page with three plans, ${featured.slug} theme.`;
 
   return (
@@ -114,9 +188,11 @@ export default async function Home() {
       <div className="scroll-progress" aria-hidden="true" />
 
       <section className="hero" aria-labelledby="hero-title">
-        <div className="hero-bg" aria-hidden="true" />
+        <svg className="hero-s" viewBox="4 6 24 20" aria-hidden="true">
+          <path pathLength="1" d={LOGO_S} />
+        </svg>
         <div className="page hero-grid">
-          <div className="hero-copy">
+          <div className="hero-head">
             <Link className="pill" href="/themes">
               <span className="pill-tag">2.0</span>
               UI themes as agent skills
@@ -126,21 +202,27 @@ export default async function Home() {
             </Link>
             <h1 id="hero-title" className="display">
               <span className="line">
-                <Words text="Design themes" />
+                <Words text="Ship consistent interfaces" />
               </span>
               <span className="line line-muted">
-                <Words text="your AI can follow." from={2} />
+                <Words text="with the AI agent you already use." from={3} />
               </span>
             </h1>
+          </div>
+          <div className="hero-copy">
             <p className="lead">
-              Each theme is an agent skill: design principles, tokens, a stylesheet and documentation for every component. Your
-              AI coding agent follows it, so every interface it builds stays consistent.
+              A UI theme your agent can read design principles, tokens, a
+              stylesheet and docs for every component. Install it with one
+              command, then describe the page you want.
             </p>
             <div className="actions">
               <Link className="button button-lg" href="/themes">
                 Browse themes
               </Link>
-              <Link className="button button-secondary button-lg" href="#install">
+              <Link
+                className="button button-secondary button-lg"
+                href="#install"
+              >
                 Installation
               </Link>
             </div>
@@ -155,7 +237,11 @@ export default async function Home() {
             </div>
           </div>
           <div className="hero-demo">
-            <TerminalDemo themes={demoThemes} cli={site.cli} version={cliPackage.version} />
+            <TerminalDemo
+              themes={demoThemes}
+              cli={site.cli}
+              version={cliPackage.version}
+            />
           </div>
         </div>
       </section>
@@ -164,7 +250,11 @@ export default async function Home() {
         <div className="marquee">
           <div className="marquee-track">
             {[false, true].map((copy) => (
-              <ul key={String(copy)} className="marquee-group" aria-hidden={copy || undefined}>
+              <ul
+                key={String(copy)}
+                className="marquee-group"
+                aria-hidden={copy || undefined}
+              >
                 {componentNames.map((name) => (
                   <li key={name}>{name}</li>
                 ))}
@@ -194,7 +284,8 @@ export default async function Home() {
           <p className="eyebrow">How it works</p>
           <h2 id="how" className="section-title">
             Install once.
-            <br />Build consistently.
+            <br />
+            Build consistently.
           </h2>
         </div>
         <ol className="steps" data-reveal="stagger">
@@ -202,17 +293,32 @@ export default async function Home() {
             <div className="step-visual diff" aria-hidden="true">
               <p className="diff-file">src/main.tsx</p>
               <pre className="diff-code">
-                <span className="diff-line">import {"{"} createRoot {"}"} from &quot;react-dom/client&quot;;</span>
-                <span className="diff-line diff-add">import &quot;./stuff.css&quot;;</span>
-                <span className="diff-line">import &quot;./index.css&quot;;</span>
+                <span className="diff-line">
+                  import {"{"} createRoot {"}"} from
+                  &quot;react-dom/client&quot;;
+                </span>
+                <span className="diff-line diff-add">
+                  import &quot;./stuff.css&quot;;
+                </span>
+                <span className="diff-line">
+                  import &quot;./index.css&quot;;
+                </span>
               </pre>
               <p className="diff-file diff-file-new">
-                .claude/skills/{featured.slug}/ <span className="diff-badge">new</span>
+                .claude/skills/{featured.slug}/{" "}
+                <span className="diff-badge">new</span>
+              </p>
+              <p className="diff-file diff-file-new">
+                .agents/skills/{featured.slug}/{" "}
+                <span className="diff-badge">new</span>
               </p>
             </div>
             <span className="step-number">01</span>
             <h3>Install a theme</h3>
-            <p>One command adds the stylesheet to a React or HTML project and the skill to the folder your agent reads.</p>
+            <p>
+              One command adds the stylesheet to a React or HTML project and the
+              skill to the folder your agent reads.
+            </p>
           </li>
           <li className="step">
             <div className="step-visual chat" aria-hidden="true">
@@ -236,7 +342,11 @@ export default async function Home() {
           </li>
           <li className="step">
             <ul className="step-visual checklist" aria-hidden="true">
-              {["Principles from SKILL.md", `Opened ${loaded.join(" and ")}`, "Ran the checklist"].map((item, index) => (
+              {[
+                "Principles from SKILL.md",
+                `Opened ${loaded.join(" and ")}`,
+                "Ran the checklist",
+              ].map((item, index) => (
                 <li key={item} style={vars({ k: index })}>
                   <span className="tick" />
                   {item}
@@ -245,7 +355,10 @@ export default async function Home() {
             </ul>
             <span className="step-number">03</span>
             <h3>Get consistent UI</h3>
-            <p>The agent applies the principles, reads only the component docs it needs and checks the result against the checklist.</p>
+            <p>
+              The agent applies the principles, reads only the component docs it
+              needs and checks the result against the checklist.
+            </p>
           </li>
         </ol>
       </section>
@@ -257,7 +370,10 @@ export default async function Home() {
             <h2 id="themes" className="section-title">
               Change the look, not the markup.
             </h2>
-            <p className="muted">All themes share the same class names and tokens. Switching themes means swapping one stylesheet.</p>
+            <p className="muted">
+              All themes share the same class names and tokens. Switching themes
+              means swapping one stylesheet.
+            </p>
           </div>
           <Link href="/themes">All themes →</Link>
         </div>
@@ -275,24 +391,33 @@ export default async function Home() {
         <div className="section-intro" data-reveal="up">
           <p className="eyebrow">Inside a skill</p>
           <h2 id="anatomy" className="section-title">
-            Plain files. No build step.
+            Plain files.
+            <br />
+            No build step.
           </h2>
           <p className="muted">
-            The agent reads <code>SKILL.md</code> first and opens component docs only when it needs them. This documentation is
-            generated from the same files, so it always matches what the agent reads.
+            The agent reads <code>SKILL.md</code> first and opens component docs
+            only when it needs them. This documentation is generated from the
+            same files, so it always matches what the agent reads.
           </p>
         </div>
         <SkillTree theme={featured.slug} />
       </section>
 
-      <section className="page" id="install" aria-labelledby="install-title">
-        <div className="section-intro" data-reveal="up">
-          <p className="eyebrow">Install</p>
-          <h2 id="install-title" className="section-title">
-            Get started.
-          </h2>
+      <section
+        className="install-tile"
+        id="install"
+        aria-labelledby="install-title"
+      >
+        <div className="page">
+          <div className="section-intro" data-reveal="up">
+            <p className="eyebrow">Install</p>
+            <h2 id="install-title" className="section-title">
+              Get started.
+            </h2>
+          </div>
+          <Install theme={featured.slug} reveal />
         </div>
-        <Install theme={featured.slug} reveal />
       </section>
     </main>
   );

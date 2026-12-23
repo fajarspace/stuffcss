@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Release the CLI in one run: check, publish to npm, commit, tag and push. It asks once, before publishing.
+#
+# The names here are this project's own, one step below npm's: minor moves the last number, mayor the middle one.
+# The work happens in scripts/publish.sh, which keeps npm's names (patch, minor, major).
+
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage: ./publish <minor | mayor | x.y.z> [options]
+
+  minor        small release    2.0.1 → 2.0.2
+  mayor        bigger release   2.0.1 → 2.1.0   ("major" works too)
+  x.y.z        an exact version, e.g. 3.0.0
+
+Options
+  --dry-run    go through every step, publish and change nothing
+  --otp <code> one-time password, if npm asks for one
+  --tag <tag>  npm dist-tag (default: latest)
+  -y, --yes    don't ask before publishing
+EOF
+}
+
+case "${1:-}" in
+  minor | patch) BUMP=patch ;;
+  mayor | major) BUMP=minor ;;
+  [0-9]*.[0-9]*.[0-9]* | v[0-9]*.[0-9]*.[0-9]*) BUMP="$1" ;;
+  -h | --help) usage; exit 0 ;;
+  *) usage >&2; exit 1 ;;
+esac
+shift
+
+exec bash "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/scripts/publish.sh" "$BUMP" --git "$@"

@@ -13,7 +13,7 @@ import "@/styles/code.css";
 
 const sans = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
-/** Only the wordmark uses it. next/font has no fallback metrics for Google Sans, so skip the adjusted fallback. */
+/** For the wordmark and the headings. next/font has no fallback metrics for Google Sans, so skip the adjusted fallback. */
 const brand = Google_Sans({
   subsets: ["latin"],
   weight: "700",
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+    { media: "(prefers-color-scheme: dark)", color: "#080b17" },
   ],
 };
 

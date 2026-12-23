@@ -10,11 +10,12 @@ npx stuffcss@latest init
 ◇ Select a project type  React
 ◇ Select a theme  Minimalism
 ◇ Stylesheet path  src/stuff.css
-◇ Add the agent skill to .claude/skills/minimalism/?  Yes
+◇ Add the agent skill for  All agents
 
 ✔ Wrote src/stuff.css · Minimalism 1.0.0
 ✔ Imported it in src/main.tsx
 ✔ Added the agent skill to .claude/skills/minimalism/
+✔ Added the agent skill to .agents/skills/minimalism/
 ```
 
 Then ask your agent: *"Build a settings page with the minimalism skill."*
@@ -25,7 +26,7 @@ Then ask your agent: *"Build a settings page with the minimalism skill."*
 npx stuffcss@latest create my-app
 ```
 
-Creates `my-app/` with the theme already in: a **React** app through the official [create-vite](https://vite.dev/guide/#scaffolding-your-first-vite-project) (Vite + React + TypeScript), or a plain **HTML** page. Vite's demo page and its CSS are replaced with a starter page built from the theme's classes, the dependencies are installed, and the skill is in `.claude/skills/<theme>/`. Then `cd my-app && npm run dev`.
+Creates `my-app/` with the theme already in: a **React** app through the official [create-vite](https://vite.dev/guide/#scaffolding-your-first-vite-project) (Vite + React + TypeScript), or a plain **HTML** page. Vite's demo page and its CSS are replaced with a starter page built from the theme's classes, the dependencies are installed, and the skill is added for your agent. Then `cd my-app && npm run dev`.
 
 `init` in an empty folder offers the same thing. React needs Node.js 20.19+ or 22.12+ (Vite's requirement); pnpm, yarn and bun are used when you run it through them (`pnpm dlx stuffcss create`).
 
@@ -42,7 +43,7 @@ Creates `my-app/` with the theme already in: a **React** app through the officia
 
 - The project type is read from `package.json`; you can override it, and the stylesheet path.
 - The import (or `<link>`) goes **before** your other CSS. Themes live in `@layer stuff.*`, so your own CSS and Tailwind utilities still win.
-- The agent skill is copied to `.claude/skills/<theme>/`, with a note at the top that says where the stylesheet is, so the agent doesn't add it twice.
+- The agent skill is copied to `.claude/skills/<theme>/` (Claude Code) and `.agents/skills/<theme>/` (Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, Windsurf and others that read the shared folder). Pick one with `--agent`. Each copy has a note at the top that says where the stylesheet is, so the agent doesn't add it twice.
 - Running it again updates the theme. Running it with another theme switches the stylesheet in place: every theme shares the same class names, so your markup keeps working.
 - Nothing is overwritten without asking. A file at the stylesheet path that isn't a Stuff theme needs `--force`.
 
@@ -57,7 +58,9 @@ npx stuffcss list              Show the themes
 -f, --framework <name>         react or vanilla (detected from package.json)
     --css <path>               Where to write the stylesheet
     --no-skill                 Don't add the agent skill
-    --skill-dir <dir>          Where agent skills live (default .claude/skills)
+-a, --agent <names>            claude, codex, cursor, copilot, gemini, opencode,
+                               windsurf or all (default all; separate with commas)
+    --skill-dir <dir>          Use this agent skills folder instead
     --no-install               create: don't install dependencies
     --js                       create: JavaScript instead of TypeScript
 -y, --yes                      No questions: take the defaults
@@ -71,6 +74,7 @@ Without a terminal (CI, or an agent running it), pass `--theme`; everything else
 ```bash
 npx stuffcss@latest init maximalism --framework react --yes
 npx stuffcss@latest create my-app --theme maximalism --yes
+npx stuffcss@latest init minimalism --agent codex --yes
 ```
 
 ## Prefer a dependency?

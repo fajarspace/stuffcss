@@ -11,7 +11,8 @@ export function Install({ theme, pinned = false, reveal = false }: { theme: stri
       <div className="install-step">
         <h3>Add to a project</h3>
         <p>
-          Run it in a React or HTML project. It adds the stylesheet and puts the agent skill in <code>.claude/skills/</code>.
+          Run it in a React or HTML project. It adds the stylesheet and puts the agent skill where Claude Code, Codex,
+          Cursor, Copilot, Gemini CLI and others read it.
         </p>
         <CodeBlock lang="bash" title="Terminal" code={`npx ${site.cli}@latest init${pinned ? ` --theme ${theme}` : ""}`} />
         <p className="install-note">

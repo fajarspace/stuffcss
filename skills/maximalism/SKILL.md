@@ -33,7 +33,7 @@ metadata:
 
 1. **Read this file first.** Then read only the component docs you need from `components/` (index below). Each one lists its classes, variants, rules and accessibility notes.
 2. **Bring in the styles.**
-   - **A React or vanilla project you can run commands in:** `npx stuffcss@latest init --theme maximalism --yes`. It writes the stylesheet, imports it before the project's own CSS and adds this skill to `.claude/skills/`. Skip this if the project already has it (see the note at the top, if any).
+   - **A React or vanilla project you can run commands in:** `npx stuffcss@latest init --theme maximalism --yes`. It writes the stylesheet, imports it before the project's own CSS and adds this skill to `.claude/skills/` and `.agents/skills/`. Skip this if the project already has it (see the note at the top, if any).
    - **Plain HTML or any framework (React, Vue, Svelte, Astro…):** copy `maximalism.css` into the project and load it once, globally. It is plain CSS in cascade layers (`@layer stuff.*`), so the project's own CSS always wins without `!important`.
    - **Fonts:** the first rule of the stylesheet imports Bricolage Grotesque, Instrument Serif and Space Mono from Google Fonts; keep it first. To self-host them (for example with `next/font/google`), load the same three families and delete that `@import`.
    - **Tailwind CSS v4:** add the `@theme` block from [Tailwind](#tailwind) below, then follow the same rules with utilities. You may still load `maximalism.css` for the component and decoration classes.

@@ -3,7 +3,8 @@
 #
 # It bumps the version if you ask, checks the code, packs the package once, tries that tarball on its own
 # (no repo around it: init in an HTML and a React project, create), then publishes that same tarball.
-# It commits and pushes nothing: the git commands are printed at the end. If a run fails or you stop it,
+# With --git (what ./publish passes) it then commits every change in the repo, tags the release and pushes;
+# without it, the git commands are printed at the end. If a run fails or you stop it,
 # the version in packages/cli/package.json goes back to what it was.
 
 set -euo pipefail
@@ -18,6 +19,7 @@ Usage: scripts/publish.sh [version] [options]
 Options
   --tag <tag>        npm dist-tag (default: latest, or next for a prerelease)
   --otp <code>       one-time password, if your npm account has 2FA
+  --git              after publishing: commit every change in the repo, tag the release and push
   --dry-run          go through every step, publish nothing, change nothing
   -y, --yes          ask nothing (for CI). Moving latest to a new major still needs --tag latest
   -h, --help         this help
@@ -75,7 +77,7 @@ confirm() {
 
 # ---------------------------------------------------------------------------------------------- arguments
 
-BUMP="" TAG="" OTP="" DRY_RUN=0 YES=0
+BUMP="" TAG="" OTP="" DRY_RUN=0 YES=0 GIT=0
 
 # `npm run release:cli --dry-run` (no `--`) gives the flag to npm, which hands it on as npm_config_*.
 # Take those as this script's flags, then clear them so the npm commands below do what this script says
@@ -96,6 +98,7 @@ while [ $# -gt 0 ]; do
     --otp=*) OTP="${1#*=}"; shift ;;
     --dry-run | -n) DRY_RUN=1; shift ;;
     --yes | -y) YES=1; shift ;;
+    --git) GIT=1; shift ;;
     -h | --help) usage; exit 0 ;;
     -*) die "Unknown option $1. See --help." ;;
     *)
@@ -168,7 +171,24 @@ if git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   IN_GIT=1
   info "Branch $(git -C "$ROOT" rev-parse --abbrev-ref HEAD) at $(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo 'no commits yet')"
   CHANGES="$(git -C "$ROOT" status --porcelain -- packages/cli skills | wc -l | tr -d ' ')"
-  if [ "$CHANGES" = 0 ]; then
+  if [ "$GIT" = 1 ]; then
+    # Find what would stop the commit or the push now: after npm publish it is too late.
+    BRANCH="$(git -C "$ROOT" symbolic-ref -q --short HEAD)" || die "You aren't on a branch, so there is nowhere to push. Check one out first."
+    REMOTE="$(git -C "$ROOT" remote | grep -x origin || git -C "$ROOT" remote | head -n 1)"
+    [ -n "$REMOTE" ] || die "This repo has no remote to push to."
+    git -C "$ROOT" var GIT_AUTHOR_IDENT >/dev/null 2>&1 || die "Git doesn't know who you are. Set user.name and user.email first."
+    git -C "$ROOT" fetch -q "$REMOTE" 2>"$WORK/fetch.log" || fail "Couldn't reach $REMOTE." "$WORK/fetch.log"
+    if git -C "$ROOT" rev-parse -q --verify "refs/remotes/$REMOTE/$BRANCH" >/dev/null; then
+      BEHIND="$(git -C "$ROOT" rev-list --count "HEAD..$REMOTE/$BRANCH")"
+      [ "$BEHIND" = 0 ] || die "$REMOTE/$BRANCH has $BEHIND commit(s) you don't have. Run git pull, then this again."
+    fi
+    ok "Up to date with $REMOTE, ready to push"
+    git -C "$ROOT" status --porcelain >"$WORK/changes"
+    if [ -s "$WORK/changes" ]; then
+      info "$(wc -l <"$WORK/changes" | tr -d ' ') change(s) go into the release commit:"
+      sed 's/^/    /' "$WORK/changes"
+    fi
+  elif [ "$CHANGES" = 0 ]; then
     ok "packages/cli and skills/ are committed"
   else
     warn "$CHANGES uncommitted file(s) in packages/cli or skills/. They go into the package but not into git,"
@@ -178,6 +198,7 @@ if git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     fi
   fi
 else
+  [ "$GIT" = 0 ] || die "Not a git repo, so --git can't commit or push."
   info "Not a git repo: skipping the git checks"
 fi
 
@@ -191,6 +212,10 @@ if [ -n "$BUMP" ] && [ "$BUMP" != "$OLD_VERSION" ]; then
   ok "$OLD_VERSION → $B$VERSION$N"
 else
   ok "$VERSION (as in packages/cli/package.json)"
+fi
+
+if [ "$GIT" = 1 ] && git -C "$ROOT" rev-parse -q --verify "refs/tags/$NAME@$VERSION" >/dev/null; then
+  die "The git tag $NAME@$VERSION exists already. Pick another version."
 fi
 
 TAG_GIVEN=1
@@ -349,7 +374,7 @@ mkdir -p "$HTML_APP"
 printf '<!doctype html>\n<html lang="en">\n<head>\n  <meta charset="utf-8">\n  <title>Try</title>\n</head>\n<body></body>\n</html>\n' >"$HTML_APP/index.html"
 stuffcss init-html init --cwd "$HTML_APP" --theme "$FIRST" --yes || fail "init in an HTML project failed." "$WORK/init-html.log"
 [ -s "$HTML_APP/css/stuff.css" ] && grep -q 'href="css/stuff.css"' "$HTML_APP/index.html" &&
-  [ -f "$HTML_APP/.claude/skills/$FIRST/SKILL.md" ] || fail "init in an HTML project didn't write what it says." "$WORK/init-html.log"
+  [ -f "$HTML_APP/.claude/skills/$FIRST/SKILL.md" ] && [ -f "$HTML_APP/.agents/skills/$FIRST/SKILL.md" ] || fail "init in an HTML project didn't write what it says." "$WORK/init-html.log"
 ok "init in an HTML project: css/stuff.css, linked, skill added ($FIRST)"
 
 REACT_APP="$WORK/try/react-app"
@@ -360,7 +385,7 @@ printf 'import { StrictMode } from "react";\nimport "./index.css";\n' >"$REACT_A
 : >"$REACT_APP/src/index.css"
 stuffcss init-react init --cwd "$REACT_APP" --theme "$LAST" --yes || fail "init in a React project failed." "$WORK/init-react.log"
 [ -s "$REACT_APP/src/stuff.css" ] && grep -q 'import "./stuff.css";' "$REACT_APP/src/main.tsx" &&
-  [ -f "$REACT_APP/.claude/skills/$LAST/SKILL.md" ] || fail "init in a React project didn't write what it says." "$WORK/init-react.log"
+  [ -f "$REACT_APP/.claude/skills/$LAST/SKILL.md" ] && [ -f "$REACT_APP/.agents/skills/$LAST/SKILL.md" ] || fail "init in a React project didn't write what it says." "$WORK/init-react.log"
 ok "init in a React (Vite) project: src/stuff.css, imported in main.tsx, skill added ($LAST)"
 
 stuffcss create-html create site --cwd "$WORK/try" --framework vanilla --theme "$FIRST" --yes || fail "create (HTML) failed." "$WORK/create-html.log"
@@ -387,7 +412,12 @@ if [ "$DRY_RUN" = 1 ]; then
   info "npm publish --dry-run: npm shows what it would upload, and uploads nothing"
 else
   info "$B$NAME@$VERSION$N → $REGISTRY with the tag $B$TAG$N"
-  confirm "Publish it?" n || die "Stopped. Nothing was published."
+  QUESTION="Publish it?"
+  if [ "$GIT" = 1 ]; then
+    info "Then commit every change above, tag $NAME@$VERSION and push to $REMOTE/$BRANCH"
+    QUESTION="Publish, commit and push?"
+  fi
+  confirm "$QUESTION" n || die "Stopped. Nothing was published."
 fi
 
 # Keep a copy of npm's stderr to explain a failure. stdout stays on the terminal, so npm can still ask
@@ -410,6 +440,10 @@ fi
 if [ "$DRY_RUN" = 1 ]; then
   step "Dry run done. Nothing was published or changed."
   AGAIN="scripts/publish.sh${BUMP:+ $BUMP}"
+  if [ "$GIT" = 1 ]; then
+    info "A real run also commits, tags $NAME@$VERSION and pushes to $REMOTE/$BRANCH. Run the same command without --dry-run."
+    exit 0
+  fi
   if [ "$TAG_GIVEN" = 1 ]; then
     info "Publish for real: $AGAIN --tag $TAG"
   elif [ "$MAJOR_JUMP" = 1 ]; then
@@ -425,7 +459,30 @@ step "${GRN}✔${N}${B} Published $NAME@$VERSION with the tag $TAG"
 
 # The block of commands is safe to paste whole; everything else is a sentence, so a paste can't run it
 # (it would have moved latest by accident).
-if [ "$IN_GIT" = 1 ]; then
+if [ "$GIT" = 1 ]; then
+  # The package is out: from here on a failure must not look like a failed publish.
+  GIT_TAG="$NAME@$VERSION"
+  git_failed() {
+    [ -s "$WORK/git.log" ] && sed 's/^/    /' "$WORK/git.log" >&2
+    printf '\n' >&2
+    warn "$GIT_TAG is on npm, but git stopped at: $1. Don't publish again; fix that, then run:"
+    shift
+    for line in "$@"; do cmd "$line" >&2; done
+    exit 1
+  }
+  DO_COMMIT="git add -A && git commit -m \"$NAME $VERSION\""
+  DO_TAG="git tag -a $GIT_TAG -m \"$NAME $VERSION\""
+  DO_PUSH="git push -u $REMOTE $BRANCH $GIT_TAG"
+  if [ -n "$(git -C "$ROOT" status --porcelain)" ]; then
+    { git -C "$ROOT" add -A && git -C "$ROOT" commit -m "$NAME $VERSION"; } >"$WORK/git.log" 2>&1 ||
+      git_failed "commit" "$DO_COMMIT" "$DO_TAG" "$DO_PUSH"
+    ok "Committed as $(git -C "$ROOT" rev-parse --short HEAD)"
+  fi
+  git -C "$ROOT" tag -a "$GIT_TAG" -m "$NAME $VERSION" >"$WORK/git.log" 2>&1 || git_failed "tag" "$DO_TAG" "$DO_PUSH"
+  ok "Tagged $GIT_TAG"
+  git -C "$ROOT" push -u "$REMOTE" "$BRANCH" "$GIT_TAG" >"$WORK/git.log" 2>&1 || git_failed "push" "$DO_PUSH"
+  ok "Pushed to $REMOTE/$BRANCH"
+elif [ "$IN_GIT" = 1 ]; then
   GIT_TAG="$NAME@$VERSION"
   BRANCH="$(git -C "$ROOT" rev-parse --abbrev-ref HEAD)"
   REMOTE="$(git -C "$ROOT" remote | grep -x origin || git -C "$ROOT" remote | head -n 1)"

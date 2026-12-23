@@ -45,7 +45,8 @@ h1,
 h2,
 h3,
 h4 {
-  font-weight: 600;
+  font-family: var(--font-brand);
+  font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.02em;
   text-wrap: balance;
@@ -81,13 +82,13 @@ a:hover {
 }
 
 :focus-visible {
-  outline: 2px solid var(--fg);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
 ::selection {
-  background: var(--fg);
-  color: var(--bg);
+  background: var(--brand);
+  color: var(--brand-fg);
 }
 
 button {
@@ -113,11 +114,10 @@ button {
 }
 
 .eyebrow {
-  color: var(--fg-subtle);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  color: var(--accent);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  font-family: var(--font-brand);
 }
 
 .lead {

@@ -20,7 +20,7 @@ More themes are on the way.
 
 ## Install
 
-**Into a project** (React or vanilla). Pick a theme; the CLI writes the stylesheet, imports it before your own CSS and adds the agent skill to `.claude/skills/`:
+**Into a project** (React or vanilla). Pick a theme; the CLI writes the stylesheet, imports it before your own CSS and adds the agent skill to `.claude/skills/` (Claude Code) and `.agents/skills/` (Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, Windsurf). Use `--agent` to add only one:
 
 ```bash
 npx stuffcss@latest init
@@ -34,11 +34,13 @@ It detects Next.js, Vite, Create React App and React Router, or links the styles
 npx stuffcss@latest create my-app
 ```
 
-**Copy one theme by hand** into your personal skills (`~/.claude/skills/`) or a project's (`.claude/skills/`):
+**Copy one theme by hand** into the skills folder your agent reads: `.claude/skills/` for Claude Code, `.agents/skills/` for the others. In a project it works there only; in your home folder, everywhere:
 
 ```bash
 git clone --depth 1 https://github.com/fajarspace/stuff-css
-cp -r stuff-css/skills/minimalism ~/.claude/skills/
+mkdir -p ~/.claude/skills ~/.agents/skills
+cp -r stuff-css/skills/minimalism ~/.claude/skills/   # Claude Code
+cp -r stuff-css/skills/minimalism ~/.agents/skills/   # Codex, Cursor, Copilot, Gemini CLI…
 ```
 
 **No install:** point any agent at the raw file.
@@ -78,7 +80,7 @@ npm run build      # static build of every page
 npm run lint
 npm run typecheck
 npm run cli -- init --cwd ../my-app   # the CLI, straight from the repo
-npm run release:cli -- patch --dry-run   # publish the CLI to npm (see below)
+./publish minor --dry-run   # release the CLI to npm (see below)
 ```
 
 | Path | What |
@@ -91,19 +93,22 @@ npm run release:cli -- patch --dry-run   # publish the CLI to npm (see below)
 | `src/styles/` | Styles for the site itself (not the themes). |
 | `packages/cli/` | The `stuffcss` CLI on npm. It bundles `skills/` when packed. |
 | `brand/` | Logo: the mark as SVG (ink, white, color) and wordmark lockups as PNG. |
-| `scripts/publish.sh` | Publishes the CLI to npm. |
+| `publish` | Releases the CLI in one run: npm, commit, tag, push. Wraps `scripts/publish.sh`. |
 
 To add a theme, see [AGENTS.md](AGENTS.md).
 
 ### Publish the CLI
 
 ```bash
-scripts/publish.sh --dry-run          # every step, nothing published or changed
-scripts/publish.sh patch --tag next   # 2.0.0 → 2.0.1, installed with stuffcss@next
-scripts/publish.sh 2.1.0              # an exact version
+./publish minor              # 2.0.1 → 2.0.2
+./publish mayor              # 2.0.1 → 2.1.0
+./publish 3.0.0              # an exact version
+./publish minor --dry-run    # every step, nothing published or changed
 ```
 
-It bumps the version, checks the code, packs the package and tries that tarball on its own (`init` in an HTML and a React project, `create`), then publishes the same tarball. It asks before it publishes, and before it moves `latest` to a new major: `latest` on npm is still the v1 CSS library, so `--tag next` ships v2 without changing what `npm i stuffcss` and CDN links serve. A failed or stopped run puts the version back. It commits nothing; it prints the git commands. Log in first with `npm login`.
+One run does the whole release: it bumps the version, checks the code, packs the package and tries that tarball on its own, asks once, publishes it to npm, then commits **every** change in the repo, tags `stuffcss@<version>` and pushes. If it fails or you stop it before npm has the package, the version goes back and git is untouched. Log in first with `npm login`.
+
+The names are one step below npm's: `minor` here is npm's `patch`, and `mayor` is npm's `minor`. To publish without touching git, or with npm's own names, use `scripts/publish.sh` (see `--help`).
 
 ## License
 
