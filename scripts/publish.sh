@@ -2,7 +2,7 @@
 # Publish the stuffcss CLI (packages/cli) to npm.
 #
 # It bumps the version if you ask, checks the code, packs the package once, tries that tarball on its own
-# (no repo around it: init in an HTML and a React project, create), then publishes that same tarball.
+# (no repo around it: init in an HTML, a React and a vanilla JS project, create), then publishes that same tarball.
 # With --git (what ./publish passes) it then commits every change in the repo, tags the release and pushes;
 # without it, the git commands are printed at the end. If a run fails or you stop it,
 # the version in packages/cli/package.json goes back to what it was.
@@ -388,18 +388,26 @@ stuffcss init-react init --cwd "$REACT_APP" --theme "$LAST" --yes || fail "init 
   [ -f "$REACT_APP/.claude/skills/$LAST/SKILL.md" ] && [ -f "$REACT_APP/.agents/skills/$LAST/SKILL.md" ] || fail "init in a React project didn't write what it says." "$WORK/init-react.log"
 ok "init in a React (Vite) project: src/stuff.css, imported in main.tsx, skill added ($LAST)"
 
-stuffcss create-html create site --cwd "$WORK/try" --framework vanilla --theme "$FIRST" --yes || fail "create (HTML) failed." "$WORK/create-html.log"
-[ -s "$WORK/try/site/index.html" ] && [ -s "$WORK/try/site/css/stuff.css" ] || fail "create (HTML) didn't write site/." "$WORK/create-html.log"
-ok "create --framework vanilla: a new folder with index.html and the theme"
+VITE_APP="$WORK/try/vite-app"
+mkdir -p "$VITE_APP/src"
+printf '{ "name": "try", "private": true, "type": "module", "devDependencies": { "vite": "^7.0.0" } }\n' >"$VITE_APP/package.json"
+printf '<!doctype html>\n<html lang="en">\n<head><meta charset="utf-8"><title>Try</title></head>\n<body><div id="app"></div><script type="module" src="/src/main.js"></script></body>\n</html>\n' >"$VITE_APP/index.html"
+printf 'import "./style.css";\n' >"$VITE_APP/src/main.js"
+: >"$VITE_APP/src/style.css"
+stuffcss init-vite init --cwd "$VITE_APP" --theme "$FIRST" --yes || fail "init in a vanilla JS project failed." "$WORK/init-vite.log"
+[ -s "$VITE_APP/src/stuff.css" ] && grep -q 'import "./stuff.css";' "$VITE_APP/src/main.js" || fail "init in a vanilla JS project didn't write what it says." "$WORK/init-vite.log"
+ok "init in a vanilla JS (Vite) project: src/stuff.css, imported in main.js ($FIRST)"
 
-if stuffcss create-react create web --cwd "$WORK/try" --framework react --theme "$FIRST" --yes --dry-run; then
-  [ ! -e "$WORK/try/web" ] || fail "create --dry-run wrote files." "$WORK/create-react.log"
-  ok "create (React) --dry-run plans create-vite, the starter, the theme and npm install"
-elif grep -q "Vite requires Node" "$WORK/create-react.log"; then
-  warn "Skipped create (React): this Node ($(node --version)) is too old for Vite. The package itself is fine."
-else
-  fail "create (React) --dry-run failed." "$WORK/create-react.log"
-fi
+for kind in react vanilla; do
+  if stuffcss "create-$kind" create web --cwd "$WORK/try" --framework "$kind" --theme "$FIRST" --yes --dry-run; then
+    [ ! -e "$WORK/try/web" ] || fail "create --dry-run wrote files." "$WORK/create-$kind.log"
+    ok "create --framework $kind --dry-run plans create-vite, the starter, the theme and npm install"
+  elif grep -q "Vite requires Node" "$WORK/create-$kind.log"; then
+    warn "Skipped create ($kind): this Node ($(node --version)) is too old for Vite. The package itself is fine."
+  else
+    fail "create --framework $kind --dry-run failed." "$WORK/create-$kind.log"
+  fi
+done
 
 # ---------------------------------------------------------------------------------------------- 7. publish
 

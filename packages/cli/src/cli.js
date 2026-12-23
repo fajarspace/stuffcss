@@ -1,7 +1,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { PACKAGE_MANAGERS, createViteCommand, hasCommand, isEmptyDir, nodeSupportsVite, packageManager, replaceViteStarter, run, runScript, writeHtmlStarter } from "./create.js";
+import { PACKAGE_MANAGERS, createViteCommand, hasCommand, isEmptyDir, nodeSupportsVite, packageManager, replaceViteStarter, run, runScript } from "./create.js";
 import { addImport, addLink, detectProject, installedTheme, relativeUrl, toPosix } from "./project.js";
 import { picture } from "./art.js";
 import { listThemes, version } from "./themes.js";
@@ -49,7 +49,7 @@ ${bold("Options")}
       --skill-dir <dir>          Use this agent skills folder instead
       --pm <name>                Install with npm, bun, pnpm or yarn ${dim("(create)")}
       --no-install               Skip installing dependencies ${dim("(create)")}
-      --js                       Use JavaScript instead of TypeScript ${dim("(create)")}
+      --js                       Use JavaScript instead of TypeScript ${dim("(create, React)")}
   -y, --yes                      Skip prompts and use the defaults
       --force                    Overwrite a stylesheet that isn't a stuffcss theme
       --dry-run                  Preview the changes without writing files
@@ -213,7 +213,7 @@ async function init(flags, themeArgument, { embedded = false, roots: chosen } = 
   if (empty && prompt && !embedded && !framework) {
     const next = await select("No project found in this folder. What would you like to do?", [
       { value: "react", label: "Create a React app", hint: "Vite + TypeScript" },
-      { value: "vanilla", label: "Create an HTML page", hint: "No build step" },
+      { value: "vanilla", label: "Create a vanilla JS app", hint: "Vite + JavaScript" },
       { value: "here", label: "Add the theme to this folder" },
     ]);
     if (next !== "here") return create({ ...flags, framework: next, theme: theme?.slug }, undefined, { fromInit: true });
@@ -300,7 +300,7 @@ async function init(flags, themeArgument, { embedded = false, roots: chosen } = 
   });
 
   let wired = "";
-  if (react && setup.entry) {
+  if (setup.entry) {
     const entryFile = join(cwd, setup.entry);
     const result = addImport(readFileSync(entryFile, "utf8"), relativeUrl(entryFile, cssFile));
     wired = `imported in \`${setup.entry}\``;
@@ -353,7 +353,7 @@ async function init(flags, themeArgument, { embedded = false, roots: chosen } = 
 }
 
 /**
- * A new project with the theme in it: React through create-vite, or a plain HTML page.
+ * A new project with the theme in it: React or vanilla JavaScript, through create-vite.
  * @param {Record<string, string | boolean | undefined>} flags
  * @param {string | undefined} folderArgument
  * @param {{ fromInit?: boolean }} [options] fromInit: `init` found an empty folder and already showed the banner.
@@ -394,13 +394,13 @@ async function create(flags, folderArgument, { fromInit = false } = {}) {
     framework = prompt
       ? await select("Select a project type", [
           { value: "react", label: "React", hint: `Vite + ${flags.js ? "JavaScript" : "TypeScript"}` },
-          { value: "vanilla", label: "HTML", hint: "No build step" },
+          { value: "vanilla", label: "Vanilla JS", hint: "Vite + JavaScript" },
         ])
       : "react";
   }
   const react = framework === "react";
-  if (react && !nodeSupportsVite()) {
-    throw new Error(`Vite requires Node.js 20.19+ or 22.12+ (current: ${process.version}). Upgrade Node.js, or use --framework vanilla.`);
+  if (!nodeSupportsVite()) {
+    throw new Error(`Vite requires Node.js 20.19+ or 22.12+ (current: ${process.version}). Upgrade Node.js and try again.`);
   }
 
   // 3. Theme
@@ -415,7 +415,7 @@ async function create(flags, folderArgument, { fromInit = false } = {}) {
   const roots = await skillRoots(flags, prompt);
 
   // 5. Install
-  let install = react && !flags["no-install"];
+  let install = !flags["no-install"];
   if (install && prompt && !flags.pm) {
     // npm and bun are always listed; pnpm and yarn only where they exist.
     const choices = PACKAGE_MANAGERS.filter((name) => name === "npm" || name === "bun" || name === runner || hasCommand(name));
@@ -438,19 +438,16 @@ async function create(flags, folderArgument, { fromInit = false } = {}) {
   if (missing && !prompt) throw new Error(`${pm} isn't installed. Install it first, use another --pm, or pass --no-install.`);
   if (missing) install = false;
 
-  const template = flags.js ? "react" : "react-ts";
+  const template = !react ? "vanilla" : flags.js ? "react" : "react-ts";
+  const stack = `Vite + ${react ? "React + " : ""}${react && !flags.js ? "TypeScript" : "JavaScript"}`;
   const [command, args] = createViteCommand(runner, folder, template);
   const shown = folder === "." ? "the project" : folder;
   if (prompt) log.line();
 
   if (dry) {
-    if (react) {
-      log.info(`${dim("dry run ·")} run ${command} ${args.join(" ")}`);
-      log.info(`${dim("dry run ·")} replace the Vite demo page with a ${theme.title} starter`);
-    } else {
-      log.info(`${dim("dry run ·")} write ${toPosix(join(folder, "index.html"))}`);
-    }
-    log.info(`${dim("dry run ·")} add ${theme.title}: the stylesheet and its ${react ? "import" : "link"}${roots.length ? `, and the skill in ${roots.join(" and ")}` : ""}`);
+    log.info(`${dim("dry run ·")} run ${command} ${args.join(" ")}`);
+    log.info(`${dim("dry run ·")} replace the Vite demo page with a ${theme.title} starter`);
+    log.info(`${dim("dry run ·")} add ${theme.title}: the stylesheet and its import${roots.length ? `, and the skill in ${roots.join(" and ")}` : ""}`);
     if (install) log.info(`${dim("dry run ·")} run ${pm} install`);
     log.line();
     log.line(dim("Dry run: no files were changed."));
@@ -458,20 +455,14 @@ async function create(flags, folderArgument, { fromInit = false } = {}) {
     return;
   }
 
-  if (react) {
-    log.info(`Creating ${shown} with Vite…`);
-    const result = await run(command, args, { cwd, quiet: true });
-    if (result.code !== 0 || !existsSync(join(target, "package.json"))) {
-      log.line(result.output.trim());
-      throw new Error(`create-vite failed. Command: ${command} ${args.join(" ")}`);
-    }
-    replaceViteStarter(target, theme);
-    log.done(`Created ${shown} ${dim(`· Vite + React + ${flags.js ? "JavaScript" : "TypeScript"}`)}`);
-  } else {
-    mkdirSync(target, { recursive: true });
-    writeHtmlStarter(target, theme);
-    log.done(`Created ${toPosix(join(folder, "index.html"))}`);
+  log.info(`Creating ${shown} with Vite…`);
+  const result = await run(command, args, { cwd, quiet: true });
+  if (result.code !== 0 || !existsSync(join(target, "package.json"))) {
+    log.line(result.output.trim());
+    throw new Error(`create-vite failed. Command: ${command} ${args.join(" ")}`);
   }
+  replaceViteStarter(target, theme, react);
+  log.done(`Created ${shown} ${dim(`· ${stack}`)}`);
 
   const added = await init({ ...flags, cwd: target, theme: theme.slug, framework, yes: true, css: undefined }, undefined, { embedded: true, roots });
 
@@ -492,14 +483,10 @@ async function create(flags, folderArgument, { fromInit = false } = {}) {
 
   log.line();
   log.line(bold("Next steps"));
-  if (react) {
-    const steps = folder === "." ? [] : [`cd ${folder}`];
-    if (!installed) steps.push(`${pm} install`);
-    steps.push(runScript(pm, "dev"));
-    log.info(cyan(steps.join(" && ")));
-  } else {
-    log.info(`Open ${toPosix(join(folder, "index.html"))} in a browser`);
-  }
+  const steps = folder === "." ? [] : [`cd ${folder}`];
+  if (!installed) steps.push(`${pm} install`);
+  steps.push(runScript(pm, "dev"));
+  log.info(cyan(steps.join(" && ")));
   if (added?.skill) log.info(`Ask your agent: ${cyan(`"Build a settings page with the ${theme.slug} skill."`)}`);
   log.info(`Docs: ${SITE}/themes/${theme.slug}`);
   log.line();

@@ -3,24 +3,19 @@ const SITE = "https://stuffcss.com";
 
 /**
  * The starter page: a navbar, a short hero and three cards, all theme classes.
- * @param {{ name: string, theme: { slug: string, title: string }, react: boolean, appFile?: string }} options
+ * @param {{ name: string, theme: { slug: string, title: string }, react: boolean, appFile: string }} options
+ * appFile: the file that holds this markup
  */
 export function starterMarkup({ name, theme, react, appFile }) {
   const cls = react ? "className" : "class";
   const docs = `${SITE}/themes/${theme.slug}`;
   const code = (text) => `<code>${text}</code>`;
-  const where = react
-    ? `${code("src/stuff.css")}, imported in ${code(`src/main.${appFile?.endsWith(".jsx") ? "jsx" : "tsx"}`)} before your own CSS.`
-    : `${code("css/stuff.css")}, linked in ${code("index.html")} before your own CSS.`;
-  const edit = react ? code(appFile ?? "src/App.tsx") : code("index.html");
+  const entry = react ? `src/main.${appFile.endsWith(".jsx") ? "jsx" : "tsx"}` : appFile;
   const button = react
     ? `<button ${cls}="btn" type="button" onClick={() => setCount((value) => value + 1)}>
               Clicked {count} {count === 1 ? "time" : "times"}
             </button>`
-    : `<a ${cls}="btn" href="${docs}">Browse components</a>`;
-  const secondary = react
-    ? `<a ${cls}="btn btn-secondary" href="${docs}">Browse components</a>`
-    : `<a ${cls}="btn btn-secondary" href="${SITE}">About stuffcss</a>`;
+    : `<button ${cls}="btn" type="button" id="counter">Clicked 0 times</button>`;
 
   return `<header ${cls}="navbar navbar-contained">
         <a ${cls}="navbar-brand" href="/">${name}</a>
@@ -37,14 +32,14 @@ export function starterMarkup({ name, theme, react, appFile }) {
 
       <main ${cls}="container section stack gap-xl">
         <div ${cls}="stack gap-md">
-          <p ${cls}="eyebrow">${react ? "Vite + React" : "HTML"} + ${theme.title}</p>
+          <p ${cls}="eyebrow">Vite + ${react ? "React" : "JavaScript"} + ${theme.title}</p>
           <h1 ${cls}="display">Your project is ready.</h1>
           <p ${cls}="lead">
-            Edit ${edit}, or ask your agent to build a page with the ${theme.slug} skill.
+            Edit ${code(appFile)}, or ask your agent to build a page with the ${theme.slug} skill.
           </p>
           <div ${cls}="row gap-sm">
             ${button}
-            ${secondary}
+            <a ${cls}="btn btn-secondary" href="${docs}">Browse components</a>
           </div>
         </div>
 
@@ -52,7 +47,7 @@ export function starterMarkup({ name, theme, react, appFile }) {
           <article ${cls}="card">
             <div ${cls}="card-header">
               <h2 ${cls}="card-title">Stylesheet</h2>
-              <p ${cls}="card-description">${where}</p>
+              <p ${cls}="card-description">${code("src/stuff.css")}, imported in ${code(entry)} before your own CSS.</p>
             </div>
           </article>
           <article ${cls}="card">

@@ -24,7 +24,7 @@ function readJson(file) {
 
 /**
  * @typedef {{ label: string, entry: string | null, css: string }} ReactSetup
- * @typedef {{ label: string, html: string | null, css: string }} VanillaSetup
+ * @typedef {{ label: string, entry: string | null, html: string | null, css: string }} VanillaSetup
  * @typedef {{ detected: "react" | "vanilla", react: ReactSetup, vanilla: VanillaSetup }} Project
  * @param {string} cwd
  * @returns {Project}
@@ -73,8 +73,11 @@ export function detectProject(cwd) {
   /** @returns {VanillaSetup} */
   const vanilla = () => {
     const html = ["index.html", "public/index.html", "src/index.html"].find((file) => existsSync(join(cwd, file))) ?? null;
-    const base = html ? posix.dirname(html) : ".";
-    return { label: html ? `HTML · ${html}` : "HTML", html, css: posix.join(base, "css/stuff.css") };
+    const linked = posix.join(html ? posix.dirname(html) : ".", "css/stuff.css");
+    // Vite bundles CSS from JavaScript, so import it there, unless an earlier run already linked it from the page.
+    const main = has("vite") && !existsSync(join(cwd, linked)) ? find("src/main", "src/index", "main") : null;
+    if (main) return { label: `Vite · ${main}`, entry: main, html, css: beside(main) };
+    return { label: html ? `HTML · ${html}` : "HTML", entry: null, html, css: linked };
   };
 
   return {

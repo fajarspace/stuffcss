@@ -28,7 +28,7 @@ npx stuffcss@latest init
 
 It detects Next.js, Vite, Create React App and React Router, or links the stylesheet from `index.html` in a plain HTML project. See [packages/cli](packages/cli/README.md) for every option.
 
-**No project yet?** `create` starts one with the theme already in: a React app through Vite (or a plain HTML page), with a starter page, the dependencies and the skill.
+**No project yet?** `create` starts one with the theme already in: a React or vanilla JS app through Vite, with a starter page, the dependencies and the skill.
 
 ```bash
 npx stuffcss@latest create my-app

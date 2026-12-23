@@ -1,5 +1,5 @@
-// `stuffcss create`: a new project with the theme already in. React goes through the official create-vite;
-// vanilla is one index.html. Either way the starter page is built from the theme's own classes.
+// `stuffcss create`: a new project with the theme already in, through the official create-vite: React, or
+// vanilla JavaScript. Either way the starter page is built from the theme's own classes.
 import { spawn } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, delimiter, join } from "node:path";
@@ -64,58 +64,56 @@ export function run(command, args, { cwd, quiet = false }) {
   });
 }
 
-/**
- * Swaps create-vite's demo page for a themed starter. Its index.css and App.css restyle the page (and define
- * --bg and --border, which are theme tokens), so they go, with the demo's images.
- * @param {string} dir
- * @param {{ slug: string, title: string }} theme
- */
-export function replaceViteStarter(dir, theme) {
-  const ts = existsSync(join(dir, "src/App.tsx"));
-  const appFile = ts ? "src/App.tsx" : "src/App.jsx";
-  const name = basename(dir);
-  const app = `import { useState } from "react";
+/** The app file of a React starter: it is JSX, so the markup goes in as is. */
+const reactApp = (markup) => `import { useState } from "react";
 
 export default function App() {
   const [count, setCount] = useState(0);
 
   return (
     <>
-      ${starterMarkup({ name, theme, react: true, appFile })}
+      ${markup}
     </>
   );
 }
 `;
-  writeFileSync(join(dir, appFile), app);
-  writeFileSync(join(dir, "src/index.css"), `/* Your own styles. The theme is in stuff.css, which loads first, so rules here win. */\n`);
-  rmSync(join(dir, "src/App.css"), { force: true });
-  rmSync(join(dir, "src/assets"), { recursive: true, force: true });
+
+/** The main.js of a vanilla starter: it renders the markup into #app, then wires the counter button. */
+const vanillaMain = (markup) => `import "./style.css";
+
+document.querySelector("#app").innerHTML = \`
+      ${markup.replace(/[\\`]|\$\{/g, "\\$&")}
+\`;
+
+const button = document.querySelector("#counter");
+let count = 0;
+
+button.addEventListener("click", () => {
+  count += 1;
+  button.textContent = \`Clicked \${count} \${count === 1 ? "time" : "times"}\`;
+});
+`;
+
+/**
+ * Swaps create-vite's demo page for a themed starter. Its stylesheets restyle the page (and define
+ * --bg and --border, which are theme tokens), so they go, with the demo's images.
+ * @param {string} dir
+ * @param {{ slug: string, title: string }} theme
+ * @param {boolean} react
+ */
+export function replaceViteStarter(dir, theme, react) {
+  const appFile = !react ? "src/main.js" : existsSync(join(dir, "src/App.tsx")) ? "src/App.tsx" : "src/App.jsx";
+  const name = basename(dir);
+  const markup = starterMarkup({ name, theme, react, appFile });
+  writeFileSync(join(dir, appFile), react ? reactApp(markup) : vanillaMain(markup));
+  writeFileSync(
+    join(dir, react ? "src/index.css" : "src/style.css"),
+    `/* Your own styles. The theme is in stuff.css, which loads first, so rules here win. */\n`,
+  );
+  for (const demo of react ? ["App.css", "assets"] : ["counter.js", "javascript.svg", "assets"]) {
+    rmSync(join(dir, "src", demo), { recursive: true, force: true });
+  }
 
   const html = join(dir, "index.html");
   if (existsSync(html)) writeFileSync(html, readFileSync(html, "utf8").replace(/<title>[^<]*<\/title>/, `<title>${name}</title>`));
-  return appFile;
-}
-
-/**
- * A plain page for vanilla projects. `init` links the stylesheet into it afterwards.
- * @param {string} dir
- * @param {{ slug: string, title: string }} theme
- */
-export function writeHtmlStarter(dir, theme) {
-  const name = basename(dir);
-  writeFileSync(
-    join(dir, "index.html"),
-    `<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${name}</title>
-  </head>
-  <body>
-    ${starterMarkup({ name, theme, react: false }).replace(/\n      /g, "\n    ")}
-  </body>
-</html>
-`,
-  );
 }

@@ -337,7 +337,7 @@ export default async function Home() {
             <span className="step-number">01</span>
             <h3>Install a theme</h3>
             <p>
-              One command adds the stylesheet to a React or HTML project and the
+              One command adds the stylesheet to a React or vanilla JS project and the
               skill to the folder your agent reads.
             </p>
           </li>

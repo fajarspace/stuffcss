@@ -26,9 +26,9 @@ Then ask your agent: *"Build a settings page with the minimalism skill."*
 npx stuffcss@latest create my-app
 ```
 
-Creates `my-app/` with the theme already in: a **React** app through the official [create-vite](https://vite.dev/guide/#scaffolding-your-first-vite-project) (Vite + React + TypeScript), or a plain **HTML** page. Vite's demo page and its CSS are replaced with a starter page built from the theme's classes, the CLI asks whether to install the dependencies (with npm or bun, plus pnpm and yarn if you have them) or leave that to you, and the skill is added for your agent. Then `cd my-app && npm run dev`.
+Creates `my-app/` with the theme already in, through the official [create-vite](https://vite.dev/guide/#scaffolding-your-first-vite-project): **React** (Vite + React + TypeScript) or **vanilla JS** (Vite + JavaScript, no framework). Vite's demo page and its CSS are replaced with a starter page built from the theme's classes, the CLI asks whether to install the dependencies (with npm or bun, plus pnpm and yarn if you have them) or leave that to you, and the skill is added for your agent. Then `cd my-app && npm run dev`.
 
-`init` in an empty folder offers the same thing. React needs Node.js 20.19+ or 22.12+ (Vite's requirement); the package manager you run it through (`bunx stuffcss create`, `pnpm dlx stuffcss create`) is the default choice.
+`init` in an empty folder offers the same thing. Both need Node.js 20.19+ or 22.12+ (Vite's requirement); the package manager you run it through (`bunx stuffcss create`, `pnpm dlx stuffcss create`) is the default choice.
 
 ## What it does
 
@@ -39,7 +39,8 @@ Creates `my-app/` with the theme already in: a **React** app through the officia
 | Vite + React | `src/stuff.css` | `src/main.tsx` |
 | Create React App | `src/stuff.css` | `src/index.js` |
 | React Router / Remix | `app/stuff.css` | `app/root.tsx` |
-| Vanilla HTML | `css/stuff.css` | a `<link>` in `index.html` |
+| Vite, vanilla JS | `src/stuff.css` | `src/main.js` |
+| Plain HTML | `css/stuff.css` | a `<link>` in `index.html` |
 
 - The project type is read from `package.json`; you can override it, and the stylesheet path.
 - The import (or `<link>`) goes **before** your other CSS. Themes live in `@layer stuff.*`, so your own CSS and Tailwind utilities still win.
@@ -51,7 +52,7 @@ Creates `my-app/` with the theme already in: a **React** app through the officia
 
 ```
 npx stuffcss init [theme]      Add a theme to this project
-npx stuffcss create [folder]   Start a new project with a theme: React (Vite) or HTML
+npx stuffcss create [folder]   Start a new project with a theme: React or vanilla JS (Vite)
 npx stuffcss list              Show the themes
 
 -t, --theme <name>             minimalism, maximalism
@@ -63,7 +64,7 @@ npx stuffcss list              Show the themes
     --skill-dir <dir>          Use this agent skills folder instead
     --pm <name>                create: install with npm, bun, pnpm or yarn
     --no-install               create: don't install dependencies
-    --js                       create: JavaScript instead of TypeScript
+    --js                       create: JavaScript instead of TypeScript (React)
 -y, --yes                      No questions: take the defaults
     --force                    Overwrite a stylesheet that isn't a Stuff theme
     --dry-run                  Show what would change, change nothing
