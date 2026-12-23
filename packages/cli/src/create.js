@@ -2,9 +2,17 @@
 // vanilla is one index.html. Either way the starter page is built from the theme's own classes.
 import { spawn } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, delimiter, join } from "node:path";
 
 const SITE = "https://stuffcss.com";
+
+export const PACKAGE_MANAGERS = ["npm", "bun", "pnpm", "yarn"];
+
+/** Whether a command is on the PATH. */
+export function hasCommand(name) {
+  const names = process.platform === "win32" ? [`${name}.exe`, `${name}.cmd`, `${name}.bat`] : [name];
+  return (process.env.PATH ?? "").split(delimiter).some((dir) => dir && names.some((file) => existsSync(join(dir, file))));
+}
 
 /** The package manager that ran us (npx, pnpm dlx, yarn dlx, bunx), so the new project uses the same one. */
 export function packageManager() {

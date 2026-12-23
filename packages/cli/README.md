@@ -26,9 +26,9 @@ Then ask your agent: *"Build a settings page with the minimalism skill."*
 npx stuffcss@latest create my-app
 ```
 
-Creates `my-app/` with the theme already in: a **React** app through the official [create-vite](https://vite.dev/guide/#scaffolding-your-first-vite-project) (Vite + React + TypeScript), or a plain **HTML** page. Vite's demo page and its CSS are replaced with a starter page built from the theme's classes, the dependencies are installed, and the skill is added for your agent. Then `cd my-app && npm run dev`.
+Creates `my-app/` with the theme already in: a **React** app through the official [create-vite](https://vite.dev/guide/#scaffolding-your-first-vite-project) (Vite + React + TypeScript), or a plain **HTML** page. Vite's demo page and its CSS are replaced with a starter page built from the theme's classes, the CLI asks whether to install the dependencies (with npm or bun, plus pnpm and yarn if you have them) or leave that to you, and the skill is added for your agent. Then `cd my-app && npm run dev`.
 
-`init` in an empty folder offers the same thing. React needs Node.js 20.19+ or 22.12+ (Vite's requirement); pnpm, yarn and bun are used when you run it through them (`pnpm dlx stuffcss create`).
+`init` in an empty folder offers the same thing. React needs Node.js 20.19+ or 22.12+ (Vite's requirement); the package manager you run it through (`bunx stuffcss create`, `pnpm dlx stuffcss create`) is the default choice.
 
 ## What it does
 
@@ -61,6 +61,7 @@ npx stuffcss list              Show the themes
 -a, --agent <names>            claude, codex, cursor, copilot, gemini, opencode,
                                windsurf or all (default all; separate with commas)
     --skill-dir <dir>          Use this agent skills folder instead
+    --pm <name>                create: install with npm, bun, pnpm or yarn
     --no-install               create: don't install dependencies
     --js                       create: JavaScript instead of TypeScript
 -y, --yes                      No questions: take the defaults
@@ -74,6 +75,7 @@ Without a terminal (CI, or an agent running it), pass `--theme`; everything else
 ```bash
 npx stuffcss@latest init maximalism --framework react --yes
 npx stuffcss@latest create my-app --theme maximalism --yes
+npx stuffcss@latest create my-app --theme minimalism --pm bun --yes
 npx stuffcss@latest init minimalism --agent codex --yes
 ```
 

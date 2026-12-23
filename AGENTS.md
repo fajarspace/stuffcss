@@ -9,7 +9,7 @@ npm run dev        # docs site on :3000
 npm run build      # must pass: every page is prerendered
 npm run lint
 npm run typecheck
-npm run cli -- init --cwd <dir> --dry-run   # the stuffcss CLI, run from the repo
+npm run cli -- init --cwd <dir> --dry-run   # the stuffcss CLI, run from the repo.
 ```
 
 ## Theme contract
@@ -26,14 +26,14 @@ A theme is `skills/<slug>/` (`slug` is lowercase, digits and hyphens) with:
 
 ```yaml
 ---
-name: <slug>                      # must equal the folder name
+name: <slug> # must equal the folder name
 description: <what it builds>. <its look in one sentence>. Use when <the words a user would say>.
 license: MIT
 metadata:
   title: <Display name>
   tagline: <one short line for humans>
   version: 1.0.0
-  swatches: bg pink yellow fg     # optional: tokens for the color strip on theme cards
+  swatches: bg pink yellow fg # optional: tokens for the color strip on theme cards
 ---
 ```
 
@@ -53,8 +53,8 @@ Body, in this order: an ASCII sketch of a typical screen, `## How to use this sk
 ---
 title: Button
 description: One sentence, shown under the title and on cards.
-category: Actions                 # sidebar group; groups appear in order of their first member
-order: 3                          # position across the whole theme
+category: Actions # sidebar group; groups appear in order of their first member
+order: 3 # position across the whole theme
 ---
 ```
 

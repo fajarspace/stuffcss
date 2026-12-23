@@ -1,7 +1,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { createViteCommand, isEmptyDir, nodeSupportsVite, packageManager, replaceViteStarter, run, runScript, writeHtmlStarter } from "./create.js";
+import { PACKAGE_MANAGERS, createViteCommand, hasCommand, isEmptyDir, nodeSupportsVite, packageManager, replaceViteStarter, run, runScript, writeHtmlStarter } from "./create.js";
 import { addImport, addLink, detectProject, installedTheme, relativeUrl, toPosix } from "./project.js";
 import { picture } from "./art.js";
 import { listThemes, version } from "./themes.js";
@@ -18,6 +18,7 @@ const OPTIONS = {
   "no-skill": { type: "boolean" },
   agent: { type: "string", short: "a" },
   "skill-dir": { type: "string" },
+  pm: { type: "string" },
   "no-install": { type: "boolean" },
   js: { type: "boolean" },
   yes: { type: "boolean", short: "y" },
@@ -46,6 +47,7 @@ ${bold("Options")}
   -a, --agent <names>            claude, codex, cursor, copilot, gemini, opencode, windsurf
                                  or all ${dim("(default: all; separate several with commas)")}
       --skill-dir <dir>          Use this agent skills folder instead
+      --pm <name>                Install with npm, bun, pnpm or yarn ${dim("(create)")}
       --no-install               Skip installing dependencies ${dim("(create)")}
       --js                       Use JavaScript instead of TypeScript ${dim("(create)")}
   -y, --yes                      Skip prompts and use the defaults
@@ -362,7 +364,10 @@ async function create(flags, folderArgument, { fromInit = false } = {}) {
   const themes = listThemes();
   const prompt = isInteractive() && !flags.yes;
   const dry = Boolean(flags["dry-run"]);
-  const pm = packageManager();
+  // The one that ran us starts the project; the one that installs it can be another.
+  const runner = packageManager();
+  let pm = typeof flags.pm === "string" ? flags.pm.toLowerCase() : runner;
+  if (!PACKAGE_MANAGERS.includes(pm)) throw new Error(`Invalid --pm "${flags.pm}". Use ${PACKAGE_MANAGERS.join(", ")}.`);
 
   let framework = typeof flags.framework === "string" ? flags.framework.toLowerCase() : undefined;
   if (framework && framework !== "react" && framework !== "vanilla") {
@@ -411,10 +416,30 @@ async function create(flags, folderArgument, { fromInit = false } = {}) {
 
   // 5. Install
   let install = react && !flags["no-install"];
-  if (install && prompt) install = await confirm(`Install dependencies with ${pm}?`, true);
+  if (install && prompt && !flags.pm) {
+    // npm and bun are always listed; pnpm and yarn only where they exist.
+    const choices = PACKAGE_MANAGERS.filter((name) => name === "npm" || name === "bun" || name === runner || hasCommand(name));
+    const choice = await select(
+      "Install dependencies",
+      [
+        ...choices.map((name) => ({
+          value: name,
+          label: `Yes, with ${name}`,
+          hint: name === runner || hasCommand(name) ? undefined : "not installed on this computer",
+        })),
+        { value: "", label: "No, I'll do it later", hint: "no node_modules" },
+      ],
+      choices.indexOf(runner),
+    );
+    if (choice) pm = choice;
+    else install = false;
+  }
+  const missing = install && pm !== runner && !hasCommand(pm);
+  if (missing && !prompt) throw new Error(`${pm} isn't installed. Install it first, use another --pm, or pass --no-install.`);
+  if (missing) install = false;
 
   const template = flags.js ? "react" : "react-ts";
-  const [command, args] = createViteCommand(pm, folder, template);
+  const [command, args] = createViteCommand(runner, folder, template);
   const shown = folder === "." ? "the project" : folder;
   if (prompt) log.line();
 
@@ -458,6 +483,11 @@ async function create(flags, folderArgument, { fromInit = false } = {}) {
     installed = result.code === 0;
     if (installed) log.done("Dependencies installed");
     else log.warn(`${pm} install failed. Run it manually in ${folder === "." ? "this folder" : folder}.`);
+  }
+
+  if (missing) {
+    log.line();
+    log.warn(`Dependencies weren't installed: ${pm} isn't on this computer. Install ${pm} first, then follow the steps below.`);
   }
 
   log.line();
