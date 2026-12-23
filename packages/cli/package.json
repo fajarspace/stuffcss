@@ -1,6 +1,6 @@
 {
   "name": "stuffcss",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "description": "Add a Stuff UI theme to a vanilla or React project: the stylesheet, its import and the agent skill, in one command.",
   "keywords": [
     "css",
