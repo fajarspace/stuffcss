@@ -1,0 +1,15 @@
+{
+  "name": "stuff-css",
+  "owner": {
+    "name": "fajarspace",
+    "url": "https://github.com/fajarspace"
+  },
+  "description": "Stuff: UI themes packaged as agent skills.",
+  "plugins": [
+    {
+      "name": "stuff",
+      "source": "./",
+      "description": "UI themes as agent skills: principles, tokens, a drop-in stylesheet and per-component docs. Includes the minimalism and maximalism themes."
+    }
+  ]
+}

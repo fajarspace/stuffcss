@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Projects · Acme</title>
+    <link rel="stylesheet" href="../maximalism.css" />
+  </head>
+  <body>
+    <header class="navbar navbar-contained">
+      <a class="navbar-brand" href="#">acme<em class="serif">!</em></a>
+      <nav aria-label="Main">
+        <ul class="navbar-links">
+          <li><a href="#" aria-current="page">Projects</a></li>
+          <li><a href="#">Usage</a></li>
+          <li><a href="#">Team</a></li>
+          <li><a href="#">Settings</a></li>
+        </ul>
+      </nav>
+      <div class="navbar-actions">
+        <button class="btn btn-ghost btn-sm">Feedback</button>
+        <span class="avatar avatar-sm bg-pink" aria-hidden="true">AL</span>
+      </div>
+    </header>
+
+    <div class="marquee" style="--speed: 30s">
+      <div class="marquee-track">
+        <div class="marquee-group"><span>3 projects live</span><span>✦</span><span>99.98% uptime</span><span>✦</span><span>New: preview branches</span><span>✦</span></div>
+        <div class="marquee-group" aria-hidden="true"><span>3 projects live</span><span>✦</span><span>99.98% uptime</span><span>✦</span><span>New: preview branches</span><span>✦</span></div>
+      </div>
+    </div>
+
+    <main class="container stack gap-xl" style="padding-block: var(--space-12)">
+      <div class="row between gap-lg">
+        <div class="stack gap-sm">
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <ol>
+              <li><a href="#">Acme</a></li>
+              <li><span aria-current="page">Projects</span></li>
+            </ol>
+          </nav>
+          <h1>Your <em>projects</em></h1>
+          <p class="lead">Three projects, all deployments healthy.</p>
+        </div>
+        <div class="row gap-sm">
+          <button class="btn btn-secondary">Import</button>
+          <button class="btn">New project</button>
+        </div>
+      </div>
+
+      <div class="grid" style="--min: 14rem">
+        <div class="card bg-yellow pattern-dots">
+          <p class="text-sm" style="font-weight: 700">Requests this month</p>
+          <p style="font-family: var(--font-display); font-size: var(--text-3xl); font-weight: 800; letter-spacing: -0.04em; line-height: 1">1.24M</p>
+          <progress class="progress" value="62" max="100" aria-label="62% of plan used"></progress>
+        </div>
+        <div class="card bg-pink" style="position: relative">
+          <span class="sticker bg-paper" style="position: absolute; top: -0.9rem; right: 1rem; --tilt: 6deg">Faster</span>
+          <p class="text-sm" style="font-weight: 700">Median response</p>
+          <p style="font-family: var(--font-display); font-size: var(--text-3xl); font-weight: 800; letter-spacing: -0.04em; line-height: 1">84 ms</p>
+          <p class="text-sm">−12 ms from last week</p>
+        </div>
+        <div class="card bg-blue">
+          <p class="text-sm" style="font-weight: 700">Uptime, 30 days</p>
+          <p style="font-family: var(--font-display); font-size: var(--text-3xl); font-weight: 800; letter-spacing: -0.04em; line-height: 1">99.98%</p>
+          <p class="text-sm">One incident, 9 minutes</p>
+        </div>
+      </div>
+
+      <section class="stack gap-md" aria-labelledby="deploys">
+        <div class="row between">
+          <h2 id="deploys" style="font-size: var(--text-xl)">Recent deployments</h2>
+          <a class="btn btn-link text-sm" href="#">View all</a>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>Project</th><th>Status</th><th>Branch</th><th>Author</th><th class="num">Duration</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>website</td><td><span class="badge badge-success">Ready</span></td><td class="mono text-xs">main</td><td>Ada L.</td><td class="num">42s</td></tr>
+              <tr><td>api</td><td><span class="badge badge-warning">Building</span></td><td class="mono text-xs">feat/rate-limits</td><td>Grace H.</td><td class="num">1m 08s</td></tr>
+              <tr><td>docs</td><td><span class="badge badge-success">Ready</span></td><td class="mono text-xs">main</td><td>Ken T.</td><td class="num">31s</td></tr>
+              <tr><td>website</td><td><span class="badge badge-danger">Failed</span></td><td class="mono text-xs">fix/footer</td><td>Ada L.</td><td class="num">12s</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <hr />
+
+      <section class="grid gap-xl" style="--min: 16rem" aria-labelledby="notify">
+        <div class="stack gap-sm">
+          <h2 id="notify" style="font-size: var(--text-xl)">Notifications</h2>
+          <p class="muted">Choose what reaches your inbox. Security alerts are always on.</p>
+        </div>
+        <div class="card stack gap-md">
+          <label class="check row between"><span>Failed deployments</span><input type="checkbox" role="switch" class="switch" checked /></label>
+          <label class="check row between"><span>Weekly usage report</span><input type="checkbox" role="switch" class="switch" /></label>
+          <label class="check row between"><span>Product updates</span><input type="checkbox" role="switch" class="switch" /></label>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

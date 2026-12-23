@@ -1,0 +1,22 @@
+{
+  "name": "stuff",
+  "version": "2.0.0",
+  "description": "UI themes as agent skills. Each theme ships principles, design tokens, a drop-in stylesheet and a doc for every component. Themes: minimalism, maximalism.",
+  "author": {
+    "name": "fajarspace",
+    "url": "https://github.com/fajarspace"
+  },
+  "homepage": "https://stuffcss.netlify.app",
+  "repository": "https://github.com/fajarspace/stuff-css",
+  "license": "MIT",
+  "keywords": [
+    "css",
+    "design-system",
+    "frontend",
+    "maximalism",
+    "minimalism",
+    "skills",
+    "theme",
+    "ui"
+  ]
+}

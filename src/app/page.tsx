@@ -1,0 +1,303 @@
+import Link from "next/link";
+import { Fragment } from "react";
+import { CopyButton } from "@/components/copy-button";
+import { Install } from "@/components/install";
+import { ScrollEffects } from "@/components/scroll-effects";
+import { TerminalDemo } from "@/components/terminal-demo";
+import { ThemeCard } from "@/components/theme-card";
+import { ThemeTour } from "@/components/theme-tour";
+import { vars } from "@/lib/css-vars";
+import { getThemeCss, listComponents, listSkillFiles, listThemes, parseTokens } from "@/lib/skills";
+import { site } from "@/lib/site";
+import cliPackage from "../../packages/cli/package.json";
+
+const NOTES: Record<string, string> = {
+  "SKILL.md": "principles, rules, checklist",
+  "components/": "one doc per component",
+  "examples/": "full pages built with the theme",
+};
+
+/** A headline split into words, so each one can rise in on its own beat. */
+function Words({ text, from = 0 }: { text: string; from?: number }) {
+  return text.split(" ").map((word, index) => (
+    <Fragment key={index}>
+      {index > 0 ? " " : null}
+      <span className="word" style={vars({ i: from + index })}>
+        {word}
+      </span>
+    </Fragment>
+  ));
+}
+
+async function SkillTree({ theme }: { theme: string }) {
+  const [files, components] = await Promise.all([listSkillFiles(), listComponents(theme)]);
+  const own = files.filter(([root]) => root === theme).map((segments) => segments.slice(1));
+  const top = own
+    .filter((segments) => segments.length === 1)
+    .map(([name]) => name)
+    .sort((a, b) => Number(b === "SKILL.md") - Number(a === "SKILL.md"));
+  const examples = own.filter(([dir]) => dir === "examples").map((segments) => segments.slice(1).join("/"));
+  const shown = components.slice(0, 3).map((doc) => `${doc.slug}.md`);
+  const rest = components.length - shown.length;
+
+  const lines: [string, string, string?][] = [["", `skills/${theme}/`]];
+  top.forEach((name) => lines.push(["├── ", name, NOTES[name] ?? (name.endsWith(".css") ? "tokens and every component, in cascade layers" : undefined)]));
+  const indent = examples.length ? "│   " : "    ";
+  lines.push([examples.length ? "├── " : "└── ", "components/", NOTES["components/"]]);
+  shown.forEach((name, index) => lines.push([`${indent}${rest > 0 || index < shown.length - 1 ? "├── " : "└── "}`, name]));
+  if (rest > 0) lines.push([`${indent}└── `, `… ${rest} more`]);
+  if (examples.length) {
+    lines.push(["└── ", "examples/", NOTES["examples/"]]);
+    examples.forEach((name, index) => lines.push([index === examples.length - 1 ? "    └── " : "    ├── ", name]));
+  }
+
+  return (
+    <pre className="tree" aria-label={`Files in the ${theme} skill`} data-reveal="up">
+      {lines.map(([branch, name, note], index) => (
+        <span key={index} className="tree-line" style={vars({ i: index })}>
+          <span>
+            <span className="tree-branch">{branch}</span>
+            <span className="tree-name">{name}</span>
+          </span>
+          {note ? <span className="tree-note">{note}</span> : null}
+        </span>
+      ))}
+    </pre>
+  );
+}
+
+export default async function Home() {
+  const [themes, files] = await Promise.all([listThemes(), listSkillFiles()]);
+  const featured = themes.find((theme) => theme.slug === "minimalism") ?? themes[0];
+  const ordered = [featured, ...themes.filter((theme) => theme !== featured)];
+
+  const details = await Promise.all(
+    ordered.map(async (theme) => {
+      const [css, components] = await Promise.all([getThemeCss(theme.slug), listComponents(theme.slug)]);
+      return { theme, tokens: parseTokens(css), components };
+    }),
+  );
+
+  // The live preview: every theme that ships the shared example app.
+  const examples = new Set(files.map((segments) => segments.join("/")));
+  const tour = details
+    .filter(({ theme }) => examples.has(`${theme.slug}/examples/app.html`))
+    .map(({ theme }) => ({ slug: theme.slug, title: theme.title, tagline: theme.tagline }));
+
+  // The terminal demo lists themes the way the CLI does: by name.
+  const demoThemes = [...themes]
+    .sort((a, b) => a.slug.localeCompare(b.slug))
+    .map(({ slug, title, tagline, version }) => ({ slug, title, tagline, version }));
+
+  // Numbers for the stats strip, all read from skills/.
+  const docCount = details.reduce((sum, { components }) => sum + components.length, 0);
+  const tokenSets = details.map(({ tokens }) => new Set(tokens.map((token) => token.name).filter((name) => !name.startsWith("_"))));
+  const sharedTokens = [...(tokenSets[0] ?? [])].filter((name) => tokenSets.every((set) => set.has(name))).length;
+  const stats = [
+    { value: themes.length, label: themes.length === 1 ? "Theme" : "Themes" },
+    { value: docCount, label: "Component docs" },
+    { value: sharedTokens, label: "Tokens every theme shares" },
+    { value: 0, label: "Build steps" },
+  ];
+  const componentNames = [...new Set(details.flatMap(({ components }) => components.map((doc) => doc.title)))].sort();
+
+  // The three "how it works" panels.
+  const installCommand = `npx ${site.cli}@latest init`;
+  const featuredDocs = details[0]?.components ?? [];
+  const picked = ["card", "table"].filter((slug) => featuredDocs.some((doc) => doc.slug === slug));
+  const loaded = (picked.length ? picked : featuredDocs.slice(0, 2).map((doc) => doc.slug)).map((slug) => `${slug}.md`);
+  const prompt = `Build a pricing page with three plans, ${featured.slug} theme.`;
+
+  return (
+    <main className="landing">
+      <ScrollEffects />
+      <div className="scroll-progress" aria-hidden="true" />
+
+      <section className="hero" aria-labelledby="hero-title">
+        <div className="hero-bg" aria-hidden="true" />
+        <div className="page hero-grid">
+          <div className="hero-copy">
+            <Link className="pill" href="/themes">
+              <span className="pill-tag">2.0</span>
+              UI themes as agent skills
+              <span className="pill-arrow" aria-hidden="true">
+                →
+              </span>
+            </Link>
+            <h1 id="hero-title" className="display">
+              <span className="line">
+                <Words text="Design themes" />
+              </span>
+              <span className="line line-muted">
+                <Words text="your AI can follow." from={2} />
+              </span>
+            </h1>
+            <p className="lead">
+              Each theme is an agent skill: principles, tokens, a drop-in stylesheet and a doc for every component. Install it
+              once, ask for &ldquo;a minimal settings page&rdquo;, and get one that looks designed, not generated.
+            </p>
+            <div className="actions">
+              <Link className="button button-lg" href={`/themes/${featured.slug}`}>
+                Browse {featured.title}
+              </Link>
+              <Link className="button button-secondary button-lg" href="#install">
+                Other ways to install
+              </Link>
+            </div>
+            <div className="hero-command">
+              <code>
+                <span className="hero-command-prompt" aria-hidden="true">
+                  $
+                </span>
+                {installCommand}
+              </code>
+              <CopyButton text={installCommand} />
+            </div>
+          </div>
+          <div className="hero-demo">
+            <TerminalDemo themes={demoThemes} cli={site.cli} version={cliPackage.version} />
+          </div>
+        </div>
+      </section>
+
+      <div className="strip" aria-label="Components in every theme">
+        <div className="marquee">
+          <div className="marquee-track">
+            {[false, true].map((copy) => (
+              <ul key={String(copy)} className="marquee-group" aria-hidden={copy || undefined}>
+                {componentNames.map((name) => (
+                  <li key={name}>{name}</li>
+                ))}
+              </ul>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {tour.length ? <ThemeTour themes={tour} /> : null}
+
+      <section className="page stats" aria-label="Stuff in numbers">
+        <dl className="stats-grid" data-reveal="stagger">
+          {stats.map(({ value, label }) => (
+            <div key={label} className="stat">
+              <dt>{label}</dt>
+              <dd>
+                <span data-count={value}>{value}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section className="page" aria-labelledby="how">
+        <div className="section-intro" data-reveal="up">
+          <p className="eyebrow">How it works</p>
+          <h2 id="how" className="section-title">
+            One prompt in.
+            <br />A designed page out.
+          </h2>
+        </div>
+        <ol className="steps" data-reveal="stagger">
+          <li className="step">
+            <div className="step-visual diff" aria-hidden="true">
+              <p className="diff-file">src/main.tsx</p>
+              <pre className="diff-code">
+                <span className="diff-line">import {"{"} createRoot {"}"} from &quot;react-dom/client&quot;;</span>
+                <span className="diff-line diff-add">import &quot;./stuff.css&quot;;</span>
+                <span className="diff-line">import &quot;./index.css&quot;;</span>
+              </pre>
+              <p className="diff-file diff-file-new">
+                .claude/skills/{featured.slug}/ <span className="diff-badge">new</span>
+              </p>
+            </div>
+            <span className="step-number">01</span>
+            <h3>Install a theme</h3>
+            <p>
+              One command in a React or vanilla project. The stylesheet goes in ahead of your own CSS, and the skill goes where
+              your agent looks for it.
+            </p>
+          </li>
+          <li className="step">
+            <div className="step-visual chat" aria-hidden="true">
+              <p className="bubble bubble-user">{prompt}</p>
+              <p className="bubble bubble-agent">
+                <span className="typing">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+                <span className="reply">
+                  Using <b>{featured.slug}</b>/SKILL.md
+                </span>
+              </p>
+            </div>
+            <span className="step-number">02</span>
+            <h3>Ask in plain words</h3>
+            <p>
+              <span className="quote">&ldquo;{prompt}&rdquo;</span>
+            </p>
+          </li>
+          <li className="step">
+            <ul className="step-visual checklist" aria-hidden="true">
+              {["Principles from SKILL.md", `Opened ${loaded.join(" and ")}`, "Ran the checklist"].map((item, index) => (
+                <li key={item} style={vars({ k: index })}>
+                  <span className="tick" />
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <span className="step-number">03</span>
+            <h3>Get consistent UI</h3>
+            <p>The agent reads the principles, loads only the component docs it needs and runs the checklist before handing over.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section className="page" aria-labelledby="themes">
+        <div className="section-head">
+          <div className="section-intro" data-reveal="up">
+            <p className="eyebrow">Themes</p>
+            <h2 id="themes" className="section-title">
+              Pick a look. Keep your markup.
+            </h2>
+            <p className="muted">Every theme uses the same class names and tokens, so switching is one stylesheet.</p>
+          </div>
+          <Link href="/themes">All themes →</Link>
+        </div>
+        <div className="theme-grid" data-reveal="stagger">
+          {themes.map((theme) => (
+            <ThemeCard key={theme.slug} theme={theme} />
+          ))}
+          <div className="theme-card theme-card-soon">
+            <p>More themes are on the way.</p>
+            <p className="muted">Each one is just a folder in skills/.</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="page anatomy" aria-labelledby="anatomy">
+        <div className="section-intro" data-reveal="up">
+          <p className="eyebrow">Anatomy of a skill</p>
+          <h2 id="anatomy" className="section-title">
+            Plain files. No build step.
+          </h2>
+          <p className="muted">
+            The agent reads <code>SKILL.md</code> first, then opens only the component docs it needs. This site is generated from
+            the same files, so the docs and the agent never disagree.
+          </p>
+        </div>
+        <SkillTree theme={featured.slug} />
+      </section>
+
+      <section className="page" id="install" aria-labelledby="install-title">
+        <div className="section-intro" data-reveal="up">
+          <p className="eyebrow">Install</p>
+          <h2 id="install-title" className="section-title">
+            Three ways in. Pick one.
+          </h2>
+        </div>
+        <Install theme={featured.slug} reveal />
+      </section>
+    </main>
+  );
+}

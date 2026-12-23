@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Projects · Acme</title>
+    <link rel="stylesheet" href="../minimalism.css" />
+  </head>
+  <body>
+    <header class="navbar navbar-contained">
+      <a class="navbar-brand" href="#">acme</a>
+      <nav aria-label="Main">
+        <ul class="navbar-links">
+          <li><a href="#" aria-current="page">Projects</a></li>
+          <li><a href="#">Usage</a></li>
+          <li><a href="#">Team</a></li>
+          <li><a href="#">Settings</a></li>
+        </ul>
+      </nav>
+      <div class="navbar-actions">
+        <button class="btn btn-ghost btn-sm">Feedback</button>
+        <span class="avatar avatar-sm" aria-hidden="true">AL</span>
+      </div>
+    </header>
+
+    <main class="container stack gap-xl" style="padding-block: var(--space-12)">
+      <div class="row between gap-lg">
+        <div class="stack gap-xs">
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <ol>
+              <li><a href="#">Acme</a></li>
+              <li><span aria-current="page">Projects</span></li>
+            </ol>
+          </nav>
+          <h1>Projects</h1>
+          <p class="muted">Three projects, all deployments healthy.</p>
+        </div>
+        <div class="row gap-xs">
+          <button class="btn btn-secondary">Import</button>
+          <button class="btn">New project</button>
+        </div>
+      </div>
+
+      <div class="grid" style="--min: 14rem">
+        <div class="card">
+          <p class="text-sm muted">Requests this month</p>
+          <p style="font-size: var(--text-3xl); font-weight: 600; letter-spacing: -0.03em">1.24M</p>
+          <progress class="progress" value="62" max="100" aria-label="62% of plan used"></progress>
+        </div>
+        <div class="card">
+          <p class="text-sm muted">Median response</p>
+          <p style="font-size: var(--text-3xl); font-weight: 600; letter-spacing: -0.03em">84 ms</p>
+          <p class="text-sm subtle">−12 ms from last week</p>
+        </div>
+        <div class="card">
+          <p class="text-sm muted">Uptime, 30 days</p>
+          <p style="font-size: var(--text-3xl); font-weight: 600; letter-spacing: -0.03em">99.98%</p>
+          <p class="text-sm subtle">One incident, 9 minutes</p>
+        </div>
+      </div>
+
+      <section class="stack gap-md" aria-labelledby="deploys">
+        <div class="row between">
+          <h2 id="deploys" style="font-size: var(--text-lg)">Recent deployments</h2>
+          <a class="btn btn-link text-sm" href="#">View all</a>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>Project</th><th>Status</th><th>Branch</th><th>Author</th><th class="num">Duration</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>website</td><td><span class="badge badge-success">Ready</span></td><td class="mono text-xs">main</td><td>Ada L.</td><td class="num">42s</td></tr>
+              <tr><td>api</td><td><span class="badge badge-warning">Building</span></td><td class="mono text-xs">feat/rate-limits</td><td>Grace H.</td><td class="num">1m 08s</td></tr>
+              <tr><td>docs</td><td><span class="badge badge-success">Ready</span></td><td class="mono text-xs">main</td><td>Ken T.</td><td class="num">31s</td></tr>
+              <tr><td>website</td><td><span class="badge badge-danger">Failed</span></td><td class="mono text-xs">fix/footer</td><td>Ada L.</td><td class="num">12s</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <hr />
+
+      <section class="grid gap-xl" style="--min: 16rem" aria-labelledby="notify">
+        <div class="stack gap-xs">
+          <h2 id="notify" style="font-size: var(--text-lg)">Notifications</h2>
+          <p class="muted text-sm">Choose what reaches your inbox. Security alerts are always on.</p>
+        </div>
+        <div class="stack gap-md">
+          <label class="check row between"><span>Failed deployments</span><input type="checkbox" role="switch" class="switch" checked /></label>
+          <label class="check row between"><span>Weekly usage report</span><input type="checkbox" role="switch" class="switch" /></label>
+          <label class="check row between"><span>Product updates</span><input type="checkbox" role="switch" class="switch" /></label>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
