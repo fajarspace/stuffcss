@@ -143,7 +143,7 @@ export default async function Home() {
       version,
     }));
 
-  // Numbers for the stats strip, all read from skills/.
+  // Numbers for the stats, all read from skills/.
   const docCount = details.reduce(
     (sum, { components }) => sum + components.length,
     0,
@@ -165,11 +165,6 @@ export default async function Home() {
     { value: sharedTokens, label: "Shared tokens" },
     { value: 0, label: "Build steps" },
   ];
-  const componentNames = [
-    ...new Set(
-      details.flatMap(({ components }) => components.map((doc) => doc.title)),
-    ),
-  ].sort();
 
   // The three "how it works" panels.
   const installCommand = `npx ${site.cli}@latest init`;
@@ -245,24 +240,6 @@ export default async function Home() {
           </div>
         </div>
       </section>
-
-      <div className="strip" aria-label="Components in every theme">
-        <div className="marquee">
-          <div className="marquee-track">
-            {[false, true].map((copy) => (
-              <ul
-                key={String(copy)}
-                className="marquee-group"
-                aria-hidden={copy || undefined}
-              >
-                {componentNames.map((name) => (
-                  <li key={name}>{name}</li>
-                ))}
-              </ul>
-            ))}
-          </div>
-        </div>
-      </div>
 
       {tour.length ? <ThemeTour themes={tour} /> : null}
 

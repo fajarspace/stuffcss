@@ -347,44 +347,6 @@ html[data-top] body:has(.hero) .site-header {
   vertical-align: -0.2em;
 }
 
-/* Component strip */
-
-.strip {
-  padding-block: 0.75rem;
-}
-
-.marquee {
-  overflow: hidden;
-  padding-block: 1.125rem;
-}
-
-.marquee-track {
-  display: flex;
-}
-
-.marquee-group {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0 1.5rem;
-  list-style: none;
-}
-
-.marquee-group[aria-hidden] {
-  display: none;
-}
-
-.marquee-group li {
-  padding: 0.375rem 0.875rem;
-  border-radius: 10px;
-  background: var(--bg-muted);
-  color: var(--fg);
-  font-size: 0.875rem;
-  white-space: nowrap;
-}
-
 /* Live preview: the example page, full screen, one theme per step. */
 
 .tour {
@@ -1180,29 +1142,6 @@ main.landing > .install-tile {
     animation: reveal-up 0.9s var(--ease-out) calc(var(--i, 0) * 90ms) backwards;
   }
 
-  /* Marquee */
-  .marquee {
-    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
-  }
-
-  .marquee-track {
-    width: max-content;
-    animation: marquee 50s linear infinite;
-  }
-
-  .marquee:hover .marquee-track {
-    animation-play-state: paused;
-  }
-
-  .marquee-group {
-    flex-wrap: nowrap;
-    padding: 0 0.5rem 0 0;
-  }
-
-  .marquee-group[aria-hidden] {
-    display: flex;
-  }
-
   /*
    * Live preview, pinned: one screen of scrolling per theme while the screen holds still under the header.
    * Horizontal parallax: the panels slide 1:1 with the scroll, while the page inside each panel counter-moves by
@@ -1474,12 +1413,6 @@ main.landing > .install-tile {
     opacity: 0;
     translate: 0 1.75rem;
     filter: blur(6px);
-  }
-}
-
-@keyframes marquee {
-  to {
-    translate: -50% 0;
   }
 }
 
