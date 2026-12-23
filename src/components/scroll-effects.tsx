@@ -6,7 +6,8 @@ const easeOut = (t: number) => 1 - Math.pow(1 - t, 4);
 
 /**
  * Landing page motion. Adds .is-in to [data-reveal] elements as they scroll into view, counts [data-count]
- * numbers up from zero inside them, and feeds the pointer position to [data-spotlight] as --mx / --my.
+ * numbers up from zero inside them, and feeds the pointer position to [data-spotlight] and the
+ * children of [data-glow] as --mx / --my.
  * Also keeps data-top on <html> in step with the scroll position, for the header over the hero.
  * The CSS in landing.css does the rest. Mount once per page: it scans the DOM when it mounts.
  */
@@ -57,11 +58,15 @@ export function ScrollEffects() {
     targets.forEach((element) => observer.observe(element));
 
     const onPointerMove = (event: PointerEvent) => {
-      const card = (event.target as Element | null)?.closest<HTMLElement>("[data-spotlight]");
-      if (!card) return;
-      const rect = card.getBoundingClientRect();
-      card.style.setProperty("--mx", `${event.clientX - rect.left}px`);
-      card.style.setProperty("--my", `${event.clientY - rect.top}px`);
+      const target = (event.target as Element | null)?.closest<HTMLElement>("[data-spotlight], [data-glow]");
+      if (!target) return;
+      // In a [data-glow] group every child gets the pointer, so the light also reaches the borders next to it.
+      const cards = target.hasAttribute("data-glow") ? ([...target.children] as HTMLElement[]) : [target];
+      const rects = cards.map((card) => card.getBoundingClientRect());
+      cards.forEach((card, index) => {
+        card.style.setProperty("--mx", `${event.clientX - rects[index].left}px`);
+        card.style.setProperty("--my", `${event.clientY - rects[index].top}px`);
+      });
     };
     document.addEventListener("pointermove", onPointerMove, { passive: true });
 

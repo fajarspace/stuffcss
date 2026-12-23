@@ -5,13 +5,15 @@ import { useEffect, useRef } from "react";
 /** An iframe that follows the site's light/dark choice. `css` adds rules to the page inside, for this frame only. */
 export function Frame({
   src,
+  srcDoc,
   title,
   className,
   loading = "lazy",
   css,
   onLoad,
 }: {
-  src: string;
+  src?: string;
+  srcDoc?: string;
   title: string;
   className?: string;
   loading?: "lazy" | "eager";
@@ -46,5 +48,5 @@ export function Frame({
     };
   }, [css]);
 
-  return <iframe ref={frame} src={src} title={title} className={className} loading={loading} onLoad={onLoad} />;
+  return <iframe ref={frame} src={src} srcDoc={srcDoc} title={title} className={className} loading={loading} onLoad={onLoad} />;
 }

@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { Fragment } from "react";
+import { gzipSync } from "node:zlib";
 import { CopyButton } from "@/components/copy-button";
 import { Install } from "@/components/install";
+import { LiveCode } from "@/components/live-code";
 import { LOGO_S } from "@/components/logo";
+import { Parameters } from "@/components/parameters";
 import { ScrollEffects } from "@/components/scroll-effects";
 import { TerminalDemo } from "@/components/terminal-demo";
 import { ThemeCard } from "@/components/theme-card";
@@ -10,6 +13,7 @@ import { ThemeTour } from "@/components/theme-tour";
 import { vars } from "@/lib/css-vars";
 import {
   getThemeCss,
+  lightValue,
   listComponents,
   listSkillFiles,
   listThemes,
@@ -23,6 +27,16 @@ const NOTES: Record<string, string> = {
   "components/": "one doc per component",
   "examples/": "full pages built with the theme",
 };
+
+/** Every class a stylesheet defines. */
+const classNames = (css: string) =>
+  new Set(
+    [
+      ...css
+        .replace(/\/\*[\s\S]*?\*\/|"[^"]*"|url\([^)]*\)|@layer[^{;]*/g, "")
+        .matchAll(/\.([a-z][\w-]*)/gi),
+    ].map((match) => match[1]),
+  );
 
 /** A headline split into words, so each one can rise in on its own beat. */
 function Words({ text, from = 0 }: { text: string; from?: number }) {
@@ -119,7 +133,7 @@ export default async function Home() {
         getThemeCss(theme.slug),
         listComponents(theme.slug),
       ]);
-      return { theme, tokens: parseTokens(css), components };
+      return { theme, css, tokens: parseTokens(css), components };
     }),
   );
 
@@ -133,6 +147,8 @@ export default async function Home() {
       tagline: theme.tagline,
     }));
 
+  const liveThemes = ordered.map(({ slug }) => slug);
+
   // The terminal demo lists themes the way the CLI does: by name.
   const demoThemes = [...themes]
     .sort((a, b) => a.slug.localeCompare(b.slug))
@@ -143,28 +159,32 @@ export default async function Home() {
       version,
     }));
 
-  // Numbers for the stats, all read from skills/.
-  const docCount = details.reduce(
-    (sum, { components }) => sum + components.length,
-    0,
+  // What the themes measure up to, all read from skills/.
+  const shared = (sets: Set<string>[]) =>
+    [...(sets[0] ?? [])].filter((name) => sets.every((set) => set.has(name)));
+  const sharedTokens = shared(
+    details.map(
+      ({ tokens }) =>
+        new Set(
+          tokens
+            .map((token) => token.name)
+            .filter((name) => !name.startsWith("_")),
+        ),
+    ),
   );
-  const tokenSets = details.map(
-    ({ tokens }) =>
-      new Set(
-        tokens
-          .map((token) => token.name)
-          .filter((name) => !name.startsWith("_")),
-      ),
+  const sharedClasses = shared(details.map(({ css }) => classNames(css)));
+  const sizes = details.map(({ theme, css }) => ({
+    title: theme.title,
+    size: gzipSync(css).length / 1000,
+  }));
+  const docs = Math.min(...details.map(({ components }) => components.length));
+  // The boldest set of status colors: the last theme's, in light mode.
+  const lastTokens = new Map(
+    details.at(-1)?.tokens.map((token) => [token.name, token]),
   );
-  const sharedTokens = [...(tokenSets[0] ?? [])].filter((name) =>
-    tokenSets.every((set) => set.has(name)),
-  ).length;
-  const stats = [
-    { value: themes.length, label: themes.length === 1 ? "Theme" : "Themes" },
-    { value: docCount, label: "Component docs" },
-    { value: sharedTokens, label: "Shared tokens" },
-    { value: 0, label: "Build steps" },
-  ];
+  const colors = ["primary", "warning", "success", "info", "danger"]
+    .map((name) => lightValue(lastTokens.get(name)))
+    .filter((color) => color !== undefined);
 
   // The three "how it works" panels.
   const installCommand = `npx ${site.cli}@latest init`;
@@ -241,20 +261,44 @@ export default async function Home() {
         </div>
       </section>
 
-      {tour.length ? <ThemeTour themes={tour} /> : null}
-
-      <section className="page stats" aria-label="stuffcss in numbers">
-        <dl className="stats-grid" data-reveal="stagger">
-          {stats.map(({ value, label }) => (
-            <div key={label} className="stat">
-              <dt>{label}</dt>
-              <dd>
-                <span data-count={value}>{value}</span>
-              </dd>
-            </div>
-          ))}
-        </dl>
+      <section className="live-section" aria-labelledby="live">
+        <LiveCode themes={liveThemes}>
+          <div className="section-intro" data-reveal="up">
+            <p className="eyebrow">Live code</p>
+            <h2 id="live" className="section-title">
+              Write a class.
+              <br />
+              Watch it land.
+            </h2>
+            <p className="muted">
+              The code is plain HTML and the preview loads the real stylesheet.
+              The last edit swaps the whole theme.
+            </p>
+          </div>
+        </LiveCode>
       </section>
+
+      <section className="page" aria-labelledby="why">
+        <div className="section-intro" data-reveal="up">
+          <p className="eyebrow">Why stuffcss</p>
+          <h2 id="why" className="section-title">
+            Small files.
+            <br />
+            Shared names.
+          </h2>
+        </div>
+        <Parameters
+          sizes={sizes}
+          classes={sharedClasses}
+          tokens={{ count: sharedTokens.length, colors }}
+          docs={{
+            count: docs,
+            files: featuredDocs.slice(0, 3).map((doc) => `${doc.slug}.md`),
+          }}
+        />
+      </section>
+
+      {tour.length ? <ThemeTour themes={tour} /> : null}
 
       <section className="page" aria-labelledby="how">
         <div className="section-intro" data-reveal="up">

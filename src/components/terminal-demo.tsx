@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { demoClock, keyDelay } from "@/lib/demo-clock";
+import { Frame } from "./frame";
 
 export type DemoTheme = { slug: string; title: string; tagline: string; version: string };
 
@@ -11,7 +13,11 @@ type Op =
   | { type: "set"; at: number; lines: Line[] }
   | { type: "type"; text: string }
   | { type: "caret"; on: boolean }
+  | { type: "browser"; open: boolean }
   | { type: "wait"; ms: number };
+
+/** Where Vite serves the new project. */
+const DEV_URL = "http://localhost:5173/";
 
 /** The width the demo pretends to have, for cutting menu hints the way the CLI does. */
 const COLUMNS = 64;
@@ -21,8 +27,8 @@ const ask = (message: string): Line => [["cyan", "◆"], " ", ["bold", message]]
 const answered = (message: string, answer: string): Line => [["green", "◇"], ` ${message}  `, ["dim", answer]];
 
 /**
- * One run of `npx stuffcss init` in a Vite + React app, as the real CLI prints it (packages/cli/src/cli.js),
- * ending on the theme at `pick`. A list of steps, so the final screen can also be built without playing it.
+ * From nothing to a page in the browser: one run of `npx stuffcss create`, as the real CLI prints it
+ * (packages/cli/src/cli.js), then `npm run dev`, with the theme at `pick`. A list of steps, so the final screen can also be built without playing it.
  */
 function script(themes: DemoTheme[], pick: number, cli: string, version: string): Op[] {
   const theme = themes[pick];
@@ -46,30 +52,37 @@ function script(themes: DemoTheme[], pick: number, cli: string, version: string)
       }),
     ];
     set(at, frame(0));
-    wait(900);
+    wait(620);
     for (let index = 1; index <= target; index++) {
       set(at, frame(index));
       wait(420);
     }
-    wait(380);
+    wait(260);
     set(at, [answered(message, options[target][0])]);
-    wait(320);
+    wait(260);
   };
 
-  print([["cyan", "~/my-app"], " ", ["dim", "❯"], " "]);
-  ops.push({ type: "caret", on: true });
-  wait(650);
-  ops.push({ type: "type", text: `npx ${cli}@latest init` });
-  wait(480);
-  ops.push({ type: "caret", on: false });
-  print([], [["bold", "stuffcss"], ["dim", ` v${version}`]], []);
-  wait(500);
+  const prompt = (folder: string): Line => [["cyan", folder], " ", ["dim", "❯"], " "];
+  const type = (text: string) => {
+    ops.push({ type: "caret", on: true });
+    wait(600);
+    ops.push({ type: "type", text });
+    wait(420);
+    ops.push({ type: "caret", on: false });
+  };
+  const working = (text: string): Line => [["dim", "›"], ` ${text}`];
+  const done = (text: string, note?: string): Line => [["green", "✔"], ` ${text}`, ...(note ? [["dim", ` ${note}`] as Segment] : [])];
 
+  // Create the project.
+  print(prompt("~"));
+  type(`npx ${cli}@latest create my-app`);
+  print([], [["bold", "stuffcss"], ["dim", ` v${version}`]], []);
+  wait(400);
   select(
     "Select a project type",
     [
-      ["React", "Vite · detected"],
-      ["Vanilla", ""],
+      ["React", "Vite + TypeScript"],
+      ["HTML", "No build step"],
     ],
     0,
   );
@@ -78,15 +91,6 @@ function script(themes: DemoTheme[], pick: number, cli: string, version: string)
     themes.map((candidate) => [candidate.title, candidate.tagline]),
     pick,
   );
-
-  const where = "Stylesheet path";
-  print([...ask(where), " src/stuff.css"]);
-  ops.push({ type: "caret", on: true });
-  wait(850);
-  ops.push({ type: "caret", on: false });
-  set(size - 1, [answered(where, "src/stuff.css")]);
-  wait(300);
-
   select(
     "Add the agent skill for",
     [
@@ -97,20 +101,43 @@ function script(themes: DemoTheme[], pick: number, cli: string, version: string)
     ],
     0,
   );
+  select(
+    "Install dependencies",
+    [
+      ["Yes, with npm", ""],
+      ["Yes, with bun", ""],
+      ["No, I'll do it later", "no node_modules"],
+    ],
+    0,
+  );
 
-  print([]);
-  const done: Line[] = [
-    [["green", "✔"], " Wrote src/stuff.css ", ["dim", `· ${theme.title} ${theme.version}`]],
-    [["green", "✔"], " Imported it in src/main.tsx"],
-    [["green", "✔"], ` Added the agent skill to .claude/skills/${theme.slug}/`],
-    [["green", "✔"], ` Added the agent skill to .agents/skills/${theme.slug}/`],
-  ];
-  for (const line of done) {
+  print([], working("Creating my-app with Vite…"));
+  wait(900);
+  for (const line of [
+    done("Created my-app", "· Vite + React + TypeScript"),
+    done("Wrote src/stuff.css", `· ${theme.title} ${theme.version}`),
+    done("Imported it in src/main.tsx"),
+    done(`Added the agent skill to .claude/skills/${theme.slug}/`),
+    done(`Added the agent skill to .agents/skills/${theme.slug}/`),
+  ]) {
     print(line);
-    wait(260);
+    wait(200);
   }
-  print([], [["bold", "Next steps"]], [["dim", "›"], " Ask your agent: ", ["cyan", `"Build a settings page with the ${theme.slug} skill."`]]);
-  wait(4200);
+  print([], working("Installing dependencies with npm…"));
+  wait(1300);
+  print(done("Dependencies installed"));
+  wait(700);
+
+  // Start it, and open it in the browser.
+  print([], prompt("~"));
+  type("cd my-app && npm run dev");
+  wait(500);
+  print([], ["  ", ["green", "VITE"], " ready in 312 ms"], []);
+  wait(250);
+  print(["  ", ["green", "➜"], "  ", ["bold", "Local:"], "   ", ["cyan", DEV_URL]]);
+  wait(900);
+  ops.push({ type: "browser", open: true });
+  wait(5200);
   return ops;
 }
 
@@ -131,12 +158,9 @@ function finalScreen(ops: Op[]): Line[] {
   return screen;
 }
 
-/** Fixed per-character delays, so typing feels human but plays the same every time. */
-const keyDelay = (index: number) => 34 + ((index * 37) % 7) * 9;
-
 /**
- * The hero's terminal: plays the CLI once per theme, round after round. It pauses off screen, in a background
- * tab and on request (the button), and shows the finished run as text when motion is reduced or JS is off.
+ * The hero's terminal: creates a project with each theme in turn, then opens it in a browser window. It pauses off screen, in a background
+ * tab and on request (the button), and shows the end of the run when motion is reduced or JS is off.
  */
 export function TerminalDemo({ themes, cli, version }: { themes: DemoTheme[]; cli: string; version: string }) {
   const [screen, setScreen] = useState<Line[]>(() => finalScreen(script(themes, 0, cli, version)));
@@ -144,6 +168,8 @@ export function TerminalDemo({ themes, cli, version }: { themes: DemoTheme[]; cl
   const [live, setLive] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [pick, setPick] = useState(0);
+  const [open, setOpen] = useState(true);
   const pausedRef = useRef(false);
   const root = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -156,42 +182,22 @@ export function TerminalDemo({ themes, cli, version }: { themes: DemoTheme[]; cl
     const element = root.current;
     if (!element || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    // A clock that only runs while the demo is on screen and not paused.
-    let visible = true;
+    const { wait, stop } = demoClock(element, () => pausedRef.current);
     let cancelled = false;
-    let time = 0;
-    let last = performance.now();
-    let frame = 0;
-    const waiters = new Set<{ at: number; resolve: () => void }>();
-    const tick = (now: number) => {
-      const delta = Math.min(now - last, 100);
-      last = now;
-      if (visible && !pausedRef.current) time += delta;
-      for (const waiter of waiters) {
-        if (waiter.at > time) continue;
-        waiters.delete(waiter);
-        waiter.resolve();
-      }
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    const wait = (ms: number) => new Promise<void>((resolve) => waiters.add({ at: time + ms, resolve }));
-
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-    });
-    observer.observe(element);
 
     const run = async () => {
       for (let round = 0; !cancelled; round++) {
         let current: Line[] = [];
         setScreen(current);
         setClearing(false);
+        setOpen(false);
+        setPick(round % themes.length);
         await wait(250);
         for (const op of script(themes, round % themes.length, cli, version)) {
           if (cancelled) return;
           if (op.type === "wait") await wait(op.ms);
           else if (op.type === "caret") setCaret(op.on);
+          else if (op.type === "browser") setOpen(op.open);
           else if (op.type === "set") {
             current = [...current.slice(0, op.at), ...op.lines];
             setScreen(current);
@@ -204,6 +210,8 @@ export function TerminalDemo({ themes, cli, version }: { themes: DemoTheme[]; cl
             }
           }
         }
+        setOpen(false);
+        await wait(450);
         setClearing(true);
         await wait(320);
       }
@@ -213,9 +221,7 @@ export function TerminalDemo({ themes, cli, version }: { themes: DemoTheme[]; cl
 
     return () => {
       cancelled = true;
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-      waiters.clear();
+      stop();
     };
   }, [themes, cli, version]);
 
@@ -226,43 +232,58 @@ export function TerminalDemo({ themes, cli, version }: { themes: DemoTheme[]; cl
   }, [screen]);
 
   return (
-    <div ref={root} className="demo" data-live={live || undefined}>
-      <div className="demo-bar">
-        <span className="demo-dots" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
-        <span className="demo-title">~/my-app — zsh</span>
-        {live ? (
-          <button type="button" className="demo-toggle" aria-pressed={paused} onClick={() => setPaused((value) => !value)}>
-            {paused ? "Play" : "Pause"}
-            <span className="sr-only"> the terminal demo</span>
-          </button>
-        ) : null}
+    <div ref={root} className="demo-stage" data-live={live || undefined}>
+      <div className="demo">
+        <div className="demo-bar">
+          <span className="demo-dots" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+          </span>
+          <span className="demo-title">zsh</span>
+          {live ? (
+            <button type="button" className="demo-toggle" aria-pressed={paused} onClick={() => setPaused((value) => !value)}>
+              {paused ? "Play" : "Pause"}
+              <span className="sr-only"> the terminal demo</span>
+            </button>
+          ) : null}
+        </div>
+        <div
+          ref={body}
+          className="demo-body"
+          role="img"
+          aria-label={`Terminal: npx ${cli}@latest create my-app asks for the project type and a theme, creates a React app with it and installs the dependencies. After npm run dev, the new page opens in the browser.`}
+        >
+          <div className="demo-screen" data-clearing={clearing || undefined} aria-hidden="true">
+            {screen.map((line, index) => (
+              <div key={index} className="demo-line">
+                {line.map((segment, part) =>
+                  typeof segment === "string" ? (
+                    segment
+                  ) : (
+                    <span key={part} className={`t-${segment[0]}`}>
+                      {segment[1]}
+                    </span>
+                  ),
+                )}
+                {caret && index === screen.length - 1 ? <span className="demo-caret" /> : null}
+                {line.length === 0 ? "\u00a0" : null}
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
-      <div
-        ref={body}
-        className="demo-body"
-        role="img"
-        aria-label={`Terminal: npx ${cli}@latest init asks for the project type and a theme, then writes the stylesheet, imports it and adds the agent skill.`}
-      >
-        <div className="demo-screen" data-clearing={clearing || undefined} aria-hidden="true">
-          {screen.map((line, index) => (
-            <div key={index} className="demo-line">
-              {line.map((segment, part) =>
-                typeof segment === "string" ? (
-                  segment
-                ) : (
-                  <span key={part} className={`t-${segment[0]}`}>
-                    {segment[1]}
-                  </span>
-                ),
-              )}
-              {caret && index === screen.length - 1 ? <span className="demo-caret" /> : null}
-              {line.length === 0 ? "\u00a0" : null}
-            </div>
-          ))}
+      <div className="demo-browser" data-open={open || undefined} aria-hidden="true" inert>
+        <div className="demo-browser-bar">
+          <span className="demo-dots">
+            <i />
+            <i />
+            <i />
+          </span>
+          <span className="demo-url">{DEV_URL.replace(/^http:\/\/|\/$/g, "")}</span>
+        </div>
+        <div className="demo-page">
+          <Frame key={themes[pick].slug} src={`/starter/${themes[pick].slug}`} title={`A new project with ${themes[pick].title}`} />
         </div>
       </div>
     </div>
